@@ -381,9 +381,9 @@ button, input { font: inherit; }
 .player-widget {
   top: clamp(92px, 12vh, 126px);
   left: clamp(16px, 2.5vw, 34px);
-  width: clamp(148px, 12vw, 172px);
+  width: clamp(132px, 10.5vw, 150px);
   min-height: 310px;
-  padding: 18px 13px;
+  padding: 16px 11px;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
@@ -392,8 +392,8 @@ button, input { font: inherit; }
   background: linear-gradient(165deg, rgba(54,14,20,.88), rgba(13,6,10,.9));
 }
 .player-widget > .player-photo-frame {
-  width: 88px;
-  height: 88px;
+  width: 80px;
+  height: 80px;
   align-self: center;
 }
 .player-widget-info {
@@ -462,8 +462,8 @@ button, input { font: inherit; }
   .player-widget {
     top: 76px;
     left: 12px;
-    width: 132px;
-    min-height: 260px;
+    width: 118px;
+    min-height: 250px;
     padding: 12px 10px;
     gap: 10px;
   }
@@ -486,8 +486,8 @@ button, input { font: inherit; }
 }
 @media (max-width: 420px) {
   .player-widget {
-    width: 122px;
-    min-height: 245px;
+    width: 112px;
+    min-height: 238px;
     padding: 10px 8px;
   }
   .player-widget > .player-photo-frame {
