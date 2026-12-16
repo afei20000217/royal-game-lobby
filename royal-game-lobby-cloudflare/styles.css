@@ -338,3 +338,160 @@ button, input { font: inherit; }
   mix-blend-mode: darken;
   background: transparent;
 }
+
+
+/* December 2026 lobby sizing update: enlarge every game artwork by 1.5x
+   and reshape the player panel into a tall vertical information rail. */
+.game-gallery {
+  gap: clamp(24px, 3vw, 39px);
+  padding: 0 27px;
+}
+.game-tile {
+  flex: 0 0 clamp(285px, 27vw, 345px);
+  grid-template-rows: clamp(405px, 57vh, 495px) auto auto;
+}
+.game-tile > img,
+.game-tile:nth-child(2) img,
+.game-tile:nth-child(3) img,
+.game-tile:nth-child(4) img,
+.game-tile:nth-child(5) img,
+.game-art-placeholder {
+  width: 100%;
+  height: clamp(405px, 57vh, 495px);
+  max-width: 100%;
+  max-height: none;
+}
+.niko-art img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.game-carousel {
+  width: min(94vw, 1500px);
+  top: clamp(205px, 27vh, 270px);
+}
+.game-carousel-window {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Tall, narrow player information rail on the left. */
+.player-widget {
+  top: clamp(92px, 12vh, 126px);
+  left: clamp(16px, 2.5vw, 34px);
+  width: clamp(148px, 12vw, 172px);
+  min-height: 310px;
+  padding: 18px 13px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 14px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(54,14,20,.88), rgba(13,6,10,.9));
+}
+.player-widget > .player-photo-frame {
+  width: 88px;
+  height: 88px;
+  align-self: center;
+}
+.player-widget-info {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+.player-widget-title {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 10px;
+}
+.player-widget-info strong {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.player-widget-number {
+  line-height: 1.5;
+}
+.player-exp-label {
+  margin-top: 7px;
+  font-size: 9px;
+}
+.player-exp-track {
+  width: 100%;
+  height: 6px;
+}
+
+@media (max-width: 640px) {
+  .game-carousel {
+    top: clamp(155px, 22vh, 195px);
+    width: 98vw;
+    gap: 5px;
+  }
+  .game-carousel-window {
+    padding: 8px 0 20px;
+  }
+  .game-gallery {
+    gap: 18px;
+    padding: 0 12px;
+  }
+  .game-tile {
+    flex: 0 0 min(99vw, 352px);
+    grid-template-rows: min(57vh, 420px) auto auto;
+  }
+  .game-tile > img,
+  .game-tile:nth-child(2) img,
+  .game-tile:nth-child(3) img,
+  .game-tile:nth-child(4) img,
+  .game-tile:nth-child(5) img,
+  .game-art-placeholder {
+    width: 100%;
+    height: min(57vh, 420px);
+    max-height: none;
+  }
+  .niko-art img {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+  }
+  .player-widget {
+    top: 76px;
+    left: 12px;
+    width: 132px;
+    min-height: 260px;
+    padding: 12px 10px;
+    gap: 10px;
+  }
+  .player-widget > .player-photo-frame {
+    width: 64px;
+    height: 64px;
+  }
+  .player-widget-info {
+    gap: 7px;
+  }
+  .player-widget-title {
+    font-size: 8px;
+  }
+  .player-widget-info strong {
+    font-size: 12px;
+  }
+  .player-exp-label {
+    font-size: 8px;
+  }
+}
+@media (max-width: 420px) {
+  .player-widget {
+    width: 122px;
+    min-height: 245px;
+    padding: 10px 8px;
+  }
+  .player-widget > .player-photo-frame {
+    width: 58px;
+    height: 58px;
+  }
+}
