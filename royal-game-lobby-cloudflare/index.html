@@ -87,11 +87,12 @@
         const move = (direction) => {
           const items = tiles();
           if (!items.length) return;
-          const current = viewport.scrollLeft;
-          const target = direction > 0
-            ? items.find(item => item.offsetLeft > current + 2) || items[items.length - 1]
-            : items.slice().reverse().find(item => item.offsetLeft < current - 2) || items[0];
-          viewport.scrollTo({ left: Math.max(0, target.offsetLeft - track.offsetLeft - 22), behavior: "smooth" });
+          const styles = getComputedStyle(track);
+          const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+          const step = items[0].getBoundingClientRect().width + gap;
+          const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+          const target = Math.max(0, Math.min(max, viewport.scrollLeft + direction * step));
+          viewport.scrollTo({ left: target, behavior: "smooth" });
         };
 
         prev.addEventListener("click", () => move(-1));
