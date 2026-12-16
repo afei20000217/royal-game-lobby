@@ -51,7 +51,7 @@ export async function onRequestPost({ request, env }) {
   try { result = playYingyuanSpin(state, roundBet); }
   catch { return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
 
-  const now = Math.floor(Date.now() / 1000);
+  const createdAt = Math.floor(Date.now() / 1000);
   const response = {
     grid: result.grid,
     cascades: result.cascades,
@@ -70,19 +70,19 @@ export async function onRequestPost({ request, env }) {
     const statements = [
       env.DB.prepare(
         "INSERT INTO yingyuan_game_rounds (user_id, request_id, bet, charged, payout, response_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, request_id) DO NOTHING"
-      ).bind(user.id, requestId, roundBet, result.charged, result.payout, responseJson, now),
+      ).bind(user.id, requestId, roundBet, result.charged, result.payout, responseJson, createdAt),
       env.DB.prepare(
         "INSERT INTO game_wallet_transactions (user_id, request_id, game, kind, amount, created_at) SELECT ?, ?, 'yingyuan', 'debit', charged, ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? AND charged > 0 ON CONFLICT(user_id, request_id) DO NOTHING"
-      ).bind(user.id, debitId, now, user.id, requestId)
+      ).bind(user.id, debitId, createdAt, user.id, requestId)
     ];
     if (result.payout > 0) {
       statements.push(env.DB.prepare(
         "INSERT INTO game_wallet_transactions (user_id, request_id, game, kind, amount, created_at) SELECT ?, ?, 'yingyuan', 'payout', payout, ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? AND payout > 0 ON CONFLICT(user_id, request_id) DO NOTHING"
-      ).bind(user.id, payoutId, now, user.id, requestId));
+      ).bind(user.id, payoutId, createdAt, user.id, requestId));
     }
     statements.push(env.DB.prepare(
       "INSERT INTO yingyuan_game_state (user_id, state_json, updated_at) SELECT ?, json_extract(response_json, '$.state'), ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? ON CONFLICT(user_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at"
-    ).bind(user.id, now, user.id, requestId));
+    ).bind(user.id, createdAt, user.id, requestId));
     statements.push(env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId));
     await env.DB.batch(statements);
   } catch (error) {
