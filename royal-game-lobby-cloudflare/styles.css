@@ -105,7 +105,7 @@ button, input { font: inherit; }
 
 /* Bounded game carousel with hover-driven arrows. */
 .game-carousel{position:absolute;top:clamp(225px,31vh,300px);left:50%;width:min(88vw,1180px);height:auto;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
-.game-carousel-window{position:relative;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;border-left:1px solid rgba(255,217,141,.42);border-right:1px solid rgba(255,217,141,.42);padding:12px 0 24px;scrollbar-width:none;scroll-behavior:smooth;overscroll-behavior-x:contain;touch-action:pan-x}
+.game-carousel-window{position:relative;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;border-left:1px solid rgba(255,217,141,.42);border-right:1px solid rgba(255,217,141,.42);padding:12px 0 24px;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x}
 .game-gallery{position:relative;left:auto;top:auto;display:flex;align-items:flex-start;gap:clamp(16px,2.2vw,30px);width:max-content;min-width:100%;padding:0 22px;overflow:visible;transform:none;scroll-behavior:auto}
 .game-carousel-window::-webkit-scrollbar{display:none}
 .game-tile{display:grid;justify-items:center;flex:0 0 clamp(180px,19vw,230px);min-width:0;scroll-snap-align:center}
