@@ -1081,4 +1081,46 @@ nicknameForm.addEventListener("submit", async (event) => {
   }
 });
 
+
+/* Game carousel controls: kept in app.js so the site's self-only CSP permits it. */
+(() => {
+  const viewport = document.querySelector(".game-carousel-window");
+  const track = document.getElementById("game-gallery");
+  const prev = document.querySelector(".game-carousel-prev");
+  const next = document.querySelector(".game-carousel-next");
+  if (!viewport || !track || !prev || !next) return;
+
+  const tiles = () => Array.from(track.querySelectorAll(".game-tile"));
+  const update = () => {
+    const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const atStart = viewport.scrollLeft <= 2;
+    const atEnd = viewport.scrollLeft >= max - 2;
+    prev.disabled = atStart;
+    next.disabled = atEnd;
+    prev.setAttribute("aria-disabled", String(atStart));
+    next.setAttribute("aria-disabled", String(atEnd));
+  };
+  const move = (direction) => {
+    const items = tiles();
+    if (!items.length) return;
+    const styles = getComputedStyle(track);
+    const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+    const step = items[0].getBoundingClientRect().width + gap;
+    const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const target = Math.max(0, Math.min(max, viewport.scrollLeft + direction * step));
+    viewport.scrollTo({ left: target, behavior: "smooth" });
+  };
+
+  prev.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  viewport.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  track.querySelectorAll("img").forEach((img) => {
+    if (!img.complete) img.addEventListener("load", update, { once: true });
+    img.addEventListener("error", update, { once: true });
+  });
+  if ("ResizeObserver" in window) new ResizeObserver(update).observe(viewport);
+  requestAnimationFrame(() => requestAnimationFrame(update));
+})();
+
 loadSession();
