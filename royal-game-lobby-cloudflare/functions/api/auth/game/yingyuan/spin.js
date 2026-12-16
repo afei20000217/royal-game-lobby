@@ -3,6 +3,25 @@ import { playYingyuanSpin } from "../../../../lib/yingyuan-engine.js";
 const COOKIE = "__Host-royal_session";
 const DEFAULT_STATE = { mode: "base", free: 0, freeMult: 2, cheer: 0 };
 
+export async function onRequestGet({ request, env }) {
+  if (!env.DB) return json({ error: "遊戲服務尚未完成資料庫設定。" }, 503);
+  const token = cookieValue(request, COOKIE);
+  if (!token) return json({ error: "請先登入，才能使用飛飛幣遊玩。" }, 401);
+  const user = await env.DB.prepare(
+    "SELECT u.id, u.fly_coins FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
+  ).bind(await sha256(decodeURIComponent(token)), Math.floor(Date.now() / 1000)).first();
+  if (!user) return json({ error: "登入已逾時，請返回大廳重新登入。" }, 401);
+  const saved = await env.DB.prepare(
+    "SELECT state_json FROM yingyuan_game_state WHERE user_id = ?"
+  ).bind(user.id).first();
+  let state = DEFAULT_STATE;
+  if (saved?.state_json) {
+    try { state = JSON.parse(saved.state_json); }
+    catch { return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
+  }
+  return json({ balance: Number(user.fly_coins || 0), state });
+}
+
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "請重新整理頁面後再試。" }, 403);
   if (!env.DB) return json({ error: "遊戲服務尚未完成資料庫設定。" }, 503);
