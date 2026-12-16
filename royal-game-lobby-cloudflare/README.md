@@ -16,7 +16,7 @@
 10. 在 Pages 專案的 **Settings → Bindings → Add → D1 database binding**，設定變數名稱為 `DB`，選取剛建立的資料庫，然後重新部署。
 11. 等部署完成後，開啟 Cloudflare Pages 提供的 `*.pages.dev` 網址。
 
-12. 在同一個 D1 資料庫執行 `migrations/0011_authoritative_game_wallet.sql`，建立與 `users.id`（TEXT）相容的遊戲交易帳本，並啟用餘額不足時拒絕扣款、交易請求不可重複的資料庫保護。這個帳本只提供交易基礎；派彩金額必須由伺服器端遊戲結果計算，不能接受前端傳入的彩金數字。\n\nCloudflare Pages Functions 會從專案根目錄內的 `functions/` 目錄自動部署。使用 Git 整合後，推送新提交會觸發新的部署。
+12. 在同一個 D1 資料庫執行 `migrations/0011_authoritative_game_wallet.sql`，建立與 `users.id`（TEXT）相容的遊戲交易帳本，並啟用餘額不足時拒絕扣款、交易請求不可重複的資料庫保護。\n13. 執行 `migrations/0012_yingyuan_game_state.sql`，建立應援全開的玩家遊戲狀態與每局結果紀錄表。\n14. 應援全開使用 `/api/auth/game/yingyuan/spin` 伺服器端結算；前端只提交下注額與唯一請求 ID，不得提交盤面或彩金。\n\nCloudflare Pages Functions 會從專案根目錄內的 `functions/` 目錄自動部署。使用 Git 整合後，推送新提交會觸發新的部署。
 
 ## 帳號規則
 
