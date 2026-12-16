@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS game_wallet_transactions (
   request_id TEXT NOT NULL,
   game TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('debit', 'payout')),
-  amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 100000000),
+  amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 1000000000),
   balance_after INTEGER,
   created_at INTEGER NOT NULL,
   UNIQUE (user_id, request_id)
