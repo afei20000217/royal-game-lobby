@@ -16,7 +16,12 @@
 10. 在 Pages 專案的 **Settings → Bindings → Add → D1 database binding**，設定變數名稱為 `DB`，選取剛建立的資料庫，然後重新部署。
 11. 等部署完成後，開啟 Cloudflare Pages 提供的 `*.pages.dev` 網址。
 
-12. 在同一個 D1 資料庫執行 `migrations/0011_authoritative_game_wallet.sql`，建立與 `users.id`（TEXT）相容的遊戲交易帳本，並啟用餘額不足時拒絕扣款、交易請求不可重複的資料庫保護。\n13. 執行 `migrations/0012_yingyuan_game_state.sql`，建立應援全開的玩家遊戲狀態與每局結果紀錄表。\n14. 執行 `migrations/0013_yingyuan_spin_lock.sql`，避免同一玩家同時送出多筆旋轉時重複消耗免費回合或覆寫遊戲狀態。\n15. 應援全開使用 `/api/auth/game/yingyuan/spin` 伺服器端結算；前端只提交下注額與唯一請求 ID，不得提交盤面或彩金。免費遊戲沿用觸發免費遊戲時的原始下注額。\n\nCloudflare Pages Functions 會從專案根目錄內的 `functions/` 目錄自動部署。使用 Git 整合後，推送新提交會觸發新的部署。
+12. 在同一個 D1 資料庫執行 `migrations/0011_authoritative_game_wallet.sql`，建立與 `users.id`（TEXT）相容的遊戲交易帳本，並啟用餘額不足時拒絕扣款、交易請求不可重複的資料庫保護。單筆交易金額上限為 1,000,000,000,000 飛飛幣，以容納伺服器計算的高額彩金。
+13. 執行 `migrations/0012_yingyuan_game_state.sql`，建立應援全開的玩家遊戲狀態與每局結果紀錄表。
+14. 執行 `migrations/0013_yingyuan_spin_lock.sql`，避免同一玩家同時送出多筆旋轉時重複消耗免費回合或覆寫遊戲狀態。
+15. 應援全開使用 `/api/auth/game/yingyuan/spin` 伺服器端結算；前端只提交下注額與唯一請求 ID，不得提交盤面或彩金。免費遊戲沿用觸發免費遊戲時的原始下注額。
+
+Cloudflare Pages Functions 會從 Pages 專案 Root directory（`royal-game-lobby-cloudflare`）內的 `functions/` 目錄自動部署。使用 Git 整合後，推送新提交會觸發新的部署。資料庫 migration 必須在正確的 D1 資料庫執行；僅推送 GitHub 程式碼不會自動建立 D1 資料表。
 
 ## 帳號規則
 
