@@ -488,3 +488,104 @@ button, input { font: inherit; }
     height: 58px;
   }
 }
+
+
+/* Top layout refresh: horizontal player profile at upper-left; Home leads the feature links. */
+.topbar {
+  align-items: flex-start;
+  gap: 18px;
+  padding: clamp(14px, 2vw, 24px) clamp(18px, 3vw, 42px);
+}
+.topbar-start {
+  flex: 0 1 330px;
+  min-width: 0;
+}
+.player-widget {
+  position: relative;
+  inset: auto;
+  width: min(100%, 330px);
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 13px;
+}
+.player-widget > .player-photo-frame {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  align-self: auto;
+}
+.player-widget-info {
+  display: grid;
+  width: auto;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+.player-widget-title {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 10px;
+}
+.player-widget-info strong {
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  line-height: 1.3;
+  font-size: 14px;
+}
+.player-widget-number { line-height: 1.3; }
+.player-exp-label {
+  margin-top: 2px;
+  font-size: 9px;
+}
+.player-exp-track { width: 100%; height: 5px; }
+.account-area {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.home-link {
+  order: -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid rgba(255,217,141,.58);
+  border-radius: 999px;
+  background: rgba(30,8,11,.48);
+  letter-spacing: .08em;
+}
+@media (max-width: 760px) {
+  .topbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 12px 12px;
+    gap: 9px;
+  }
+  .topbar-start { flex: 1 1 100%; }
+  .player-widget { width: min(100%, 300px); }
+  .account-area {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .home-link { min-height: 34px; padding: 6px 12px; }
+  .top-button { min-width: 0; padding: 8px 11px; font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .topbar { padding: 10px; }
+  .player-widget { width: min(100%, 280px); padding: 7px 9px; gap: 9px; }
+  .player-widget > .player-photo-frame { width: 46px; height: 46px; flex-basis: 46px; }
+  .player-widget-info strong { font-size: 12px; }
+  .player-exp-label { font-size: 8px; }
+  .account-area { gap: 6px; }
+  .top-button { padding: 7px 9px; font-size: 10px; }
+}
