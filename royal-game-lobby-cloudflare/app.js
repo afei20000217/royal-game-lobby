@@ -1124,3 +1124,20 @@ nicknameForm.addEventListener("submit", async (event) => {
 })();
 
 loadSession();
+
+/* 應援全開：在大廳內開啟，不另跳頁 */
+(() => {
+  const openButton = document.getElementById("open-yingyuan-game");
+  const dialog = document.getElementById("yingyuan-dialog");
+  const frame = document.getElementById("yingyuan-frame");
+  const closeButton = document.getElementById("close-yingyuan-game");
+  if (!openButton || !dialog || !frame || !closeButton) return;
+  openButton.addEventListener("click", () => {
+    if (frame.src === "about:blank") frame.src = frame.dataset.src;
+    dialog.showModal();
+  });
+  const close = () => { dialog.close(); };
+  closeButton.addEventListener("click", close);
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
+  dialog.addEventListener("close", () => { frame.contentWindow?.postMessage({type:"ROYAL_GAME_PAUSE"}, location.origin); });
+})();
