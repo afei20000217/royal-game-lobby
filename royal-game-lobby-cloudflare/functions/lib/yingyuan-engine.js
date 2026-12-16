@@ -75,14 +75,18 @@ function normalizeState(input) {
     mode:s.mode==="free"?"free":"base",
     free:Number.isInteger(s.free)?Math.max(0,Math.min(20,s.free)):0,
     freeMult:Number.isInteger(s.freeMult)?Math.max(2,Math.min(20,s.freeMult)):2,
-    cheer:Number.isInteger(s.cheer)?Math.max(0,Math.min(12,s.cheer)):0
+    cheer:Number.isInteger(s.cheer)?Math.max(0,Math.min(12,s.cheer)):0,
+    baseBet:Number.isSafeInteger(s.baseBet)?Math.max(0,Math.min(100000,s.baseBet)):0
   };
 }
 export function playYingyuanSpin(inputState, bet) {
   if(!Number.isSafeInteger(bet)||bet<1||bet>100000)throw new Error("下注金額無效");
   const state=normalizeState(inputState);
   if(state.mode==="free"&&state.free<1) {state.mode="base";state.freeMult=2;}
+  if(state.mode==="free"&&(!state.baseBet||state.baseBet<1))throw new Error("免費遊戲下注狀態無效");
+  const effectiveBet=state.mode==="free"?state.baseBet:bet;
   const charged=state.mode==="base"?bet:0;
+  if(state.mode==="base")state.baseBet=bet;
   if(state.mode==="free")state.free--;
   let multiplier=state.mode==="base"?1:state.freeMult;
   const events=[],cascades=[];
@@ -98,7 +102,7 @@ export function playYingyuanSpin(inputState, bet) {
   for(let cascade=0;cascade<12;cascade++){
     const wins=waysWins(grid);if(!wins.length)break;
     const unique=new Map();for(const w of wins)for(const p of w.cells)unique.set(p[0]+":"+p[1],p);
-    const cells=[...unique.values()],prize=payout(wins,bet,multiplier);
+    const cells=[...unique.values()],prize=payout(wins,effectiveBet,multiplier);
     total+=prize;cascades.push({wins:wins.map(w=>({symbol:w.symbol,ways:w.ways,reels:w.reels})),cells,prize,multiplier});
     const cheerGain=cells.length;state.cheer=Math.min(12,state.cheer+cheerGain);
     if(state.cheer>=12){
@@ -117,7 +121,7 @@ export function playYingyuanSpin(inputState, bet) {
     const wins=waysWins(grid);
     if(wins.length){
       const unique=new Map();for(const w of wins)for(const p of w.cells)unique.set(p[0]+":"+p[1],p);
-      const cells=[...unique.values()],prize=payout(wins,bet,state.freeMult);
+      const cells=[...unique.values()],prize=payout(wins,effectiveBet,state.freeMult);
       total+=prize;cascades.push({wins:wins.map(w=>({symbol:w.symbol,ways:w.ways,reels:w.reels})),cells,prize,multiplier:state.freeMult,lucky:true});
       drop(grid,cells);
     }
@@ -126,7 +130,7 @@ export function playYingyuanSpin(inputState, bet) {
   if(state.mode==="base"&&scatters>=3){state.free=scatters>=5?12:scatters===4?10:8;state.freeMult=2;state.mode="free";events.push("勝利哨觸發："+state.free+" 次免費遊戲");}
   else if(state.mode==="free"&&scatters>=3){state.free=Math.min(20,state.free+3);events.push("免費遊戲追加 3 回合！");}
   const freeGameEnded=state.mode==="free"&&state.free<=0;
-  if(freeGameEnded){state.mode="base";state.freeMult=2;}
+  if(freeGameEnded){state.mode="base";state.freeMult=2;state.baseBet=0;}
   return {
     grid,cascades,events,charged,payout:Math.floor(total),state,
     scatters,freeGameEnded,modeBefore:inputState?.mode==="free"?"free":"base"
