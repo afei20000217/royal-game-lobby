@@ -43,13 +43,13 @@ export async function onRequestPost({ request, env }) {
   const current = await env.DB.prepare("SELECT state_json FROM yingyuan_game_state WHERE user_id = ?").bind(user.id).first();
   let state = DEFAULT_STATE;
   if (current?.state_json) {
-    try { state = JSON.parse(current.state_json); } catch { return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
+    try { state = JSON.parse(current.state_json); } catch { await releaseLock(env, user.id, requestId); return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
   }
 
   const roundBet = state.mode === "free" ? Number(state.baseBet || 0) : bet;
   let result;
   try { result = playYingyuanSpin(state, roundBet); }
-  catch { return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
+  catch { await releaseLock(env, user.id, requestId); return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
 
   const createdAt = Math.floor(Date.now() / 1000);
   const response = {
@@ -116,6 +116,9 @@ async function responseForRound(env, userId, requestId, responseJson) {
   });
 }
 
+async function releaseLock(env, userId, requestId) {
+  await env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(userId, requestId).run().catch(() => {});
+}
 function sameOrigin(request) {
   const origin = request.headers.get("Origin");
   return Boolean(origin && origin === new URL(request.url).origin && request.headers.get("Sec-Fetch-Site") !== "cross-site");
