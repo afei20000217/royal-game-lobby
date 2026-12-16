@@ -55,7 +55,7 @@ $("spin").addEventListener("click",spin);
 $("betDown").addEventListener("click",()=>{if(!busy){bet=Math.max(1,bet-10);renderHud();}});
 $("betUp").addEventListener("click",()=>{if(!busy){bet=Math.min(100000,bet+10);renderHud();}});
 $("reset").textContent="重新整理餘額";
-$("reset").addEventListener("click",async()=>{if(busy)return;try{const r=await fetch("/api/auth/me",{credentials:"same-origin"});const d=await r.json();if(!r.ok||!d.user)throw new Error("請先登入大廳帳號。");balance=Number(d.user.flyCoins||0);renderHud();setStatus("已重新讀取帳戶餘額");}catch(e){setStatus(e.message);}});
+$("reset").addEventListener("click",async()=>{if(busy)return;try{const r=await fetch("/api/auth/game/yingyuan/spin",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"請先登入大廳帳號。");balance=Number(d.balance||0);serverState=d.state||serverState;renderHud();setStatus("已重新讀取帳戶餘額與遊戲進度");}catch(e){setStatus(e.message);}});
 $("rules").addEventListener("click",()=> $("rulesDialog").showModal());
 $("closeRules").addEventListener("click",()=> $("rulesDialog").close());
 $("rulesDialog").addEventListener("click",e=>{if(e.target===$("rulesDialog"))$("rulesDialog").close();});
@@ -68,9 +68,10 @@ else if(event.data.type==="ROYAL_GAME_RESUME"){paused=false;if(serverState.mode=
 $("balance").previousElementSibling.textContent="帳戶飛飛幣";
 $("reset").textContent="更新帳戶餘額";
 try{
-const r=await fetch("/api/auth/me",{credentials:"same-origin"}),d=await r.json();
-if(!r.ok||!d.user)throw new Error("請先登入皇家遊戲大廳，才能使用飛飛幣遊玩。");
-balance=Number(d.user.flyCoins||0);renderHud();setStatus("帳戶已連線，按下 SPIN 開始遊玩。");
+const r=await fetch("/api/auth/game/yingyuan/spin",{credentials:"same-origin",cache:"no-store"}),d=await r.json();
+if(!r.ok)throw new Error(d.error||"請先登入皇家遊戲大廳，才能使用飛飛幣遊玩。");
+balance=Number(d.balance||0);serverState=d.state||serverState;renderHud();setStatus(serverState.mode==="free"?"已恢復免費遊戲進度。":"帳戶已連線，按下 SPIN 開始遊玩。");
+if(serverState.mode==="free"&&serverState.free>0)timer=setTimeout(spin,500);
 }catch(e){$("balance").textContent="—";setStatus(e.message);}
 })();
 })();
