@@ -25,9 +25,19 @@
   <main class="lobby" aria-label="皇家遊戲大廳">
     <header class="topbar">
       <div class="topbar-start">
-        <a class="wordmark" href="/" aria-label="首頁">首頁</a>
+        <button id="player-widget" class="player-widget" type="button" aria-haspopup="dialog" aria-controls="profile-dialog" aria-label="打開玩家資訊">
+          <span class="player-photo-frame" aria-hidden="true"><img id="player-avatar-small" class="player-photo" alt="" /></span>
+          <span class="player-widget-info">
+            <span class="player-widget-title"><span>玩家資訊</span><span class="player-level">LV.1</span></span>
+            <strong id="player-name">訪客玩家</strong>
+            <span id="player-number" class="player-widget-number" hidden></span>
+            <span class="player-exp-label"><span>經驗值</span><span>0 / 100</span></span>
+            <span class="player-exp-track" role="progressbar" aria-label="經驗值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></span>
+          </span>
+        </button>
       </div>
       <div class="account-area">
+        <a class="wordmark home-link" href="/" aria-label="首頁">首頁</a>
         <span id="user-label" class="user-label" hidden></span>
         <button id="member-center-button" class="top-button member-center-button" type="button" hidden>會員中心</button>
         <div id="currency-display" class="currency-display" hidden aria-label="飛飛幣餘額">
@@ -41,16 +51,6 @@
         <button id="auth-button" class="top-button" type="button">登入</button>
       </div>
     </header>
-    <button id="player-widget" class="player-widget" type="button" aria-haspopup="dialog" aria-controls="profile-dialog" aria-label="打開玩家資訊">
-      <span class="player-photo-frame" aria-hidden="true"><img id="player-avatar-small" class="player-photo" alt="" /></span>
-      <span class="player-widget-info">
-        <span class="player-widget-title"><span>玩家資訊</span><span class="player-level">LV.1</span></span>
-        <strong id="player-name">訪客玩家</strong>
-        <span id="player-number" class="player-widget-number" hidden></span>
-        <span class="player-exp-label"><span>經驗值</span><span>0 / 100</span></span>
-        <span class="player-exp-track" role="progressbar" aria-label="經驗值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></span>
-      </span>
-    </button>
     <div class="game-gallery-frame" aria-label="遊戲選擇範圍">
       <div class="game-carousel" aria-label="遊戲選擇區">
         <button class="game-carousel-arrow game-carousel-prev" type="button" aria-label="向左移動遊戲列表" disabled><span aria-hidden="true">‹</span></button>
