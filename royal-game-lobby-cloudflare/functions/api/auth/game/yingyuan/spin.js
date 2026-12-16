@@ -46,8 +46,9 @@ export async function onRequestPost({ request, env }) {
     try { state = JSON.parse(current.state_json); } catch { return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
   }
 
+  const roundBet = state.mode === "free" ? Number(state.baseBet || 0) : bet;
   let result;
-  try { result = playYingyuanSpin(state, bet); }
+  try { result = playYingyuanSpin(state, roundBet); }
   catch { return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
 
   const now = Math.floor(Date.now() / 1000);
@@ -69,7 +70,7 @@ export async function onRequestPost({ request, env }) {
     const statements = [
       env.DB.prepare(
         "INSERT INTO yingyuan_game_rounds (user_id, request_id, bet, charged, payout, response_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, request_id) DO NOTHING"
-      ).bind(user.id, requestId, bet, result.charged, result.payout, responseJson, now),
+      ).bind(user.id, requestId, roundBet, result.charged, result.payout, responseJson, now),
       env.DB.prepare(
         "INSERT INTO game_wallet_transactions (user_id, request_id, game, kind, amount, created_at) SELECT ?, ?, 'yingyuan', 'debit', charged, ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? AND charged > 0 ON CONFLICT(user_id, request_id) DO NOTHING"
       ).bind(user.id, debitId, now, user.id, requestId)
