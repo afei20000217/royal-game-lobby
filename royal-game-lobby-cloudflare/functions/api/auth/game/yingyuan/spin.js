@@ -27,6 +27,19 @@ export async function onRequestPost({ request, env }) {
   ).bind(user.id, requestId).first();
   if (prior) return await responseForRound(env, user.id, requestId, prior.response_json);
 
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    await env.DB.prepare(
+      "INSERT INTO yingyuan_spin_locks (user_id, request_id, expires_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET request_id = excluded.request_id, expires_at = excluded.expires_at WHERE yingyuan_spin_locks.expires_at <= ?"
+    ).bind(user.id, requestId, now + 30, now).run();
+  } catch {
+    return json({ error: "目前無法鎖定遊戲回合，請稍後重試。" }, 503);
+  }
+  const lock = await env.DB.prepare("SELECT request_id FROM yingyuan_spin_locks WHERE user_id = ?").bind(user.id).first();
+  if (!lock || lock.request_id !== requestId) {
+    return json({ error: "上一局仍在結算中，請稍後再旋轉。" }, 409);
+  }
+
   const current = await env.DB.prepare("SELECT state_json FROM yingyuan_game_state WHERE user_id = ?").bind(user.id).first();
   let state = DEFAULT_STATE;
   if (current?.state_json) {
@@ -69,9 +82,11 @@ export async function onRequestPost({ request, env }) {
     statements.push(env.DB.prepare(
       "INSERT INTO yingyuan_game_state (user_id, state_json, updated_at) SELECT ?, json_extract(response_json, '$.state'), ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? ON CONFLICT(user_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at"
     ).bind(user.id, now, user.id, requestId));
+    statements.push(env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId));
     await env.DB.batch(statements);
   } catch (error) {
     const message = String(error?.message || error);
+    await env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId).run().catch(() => {});
     if (message.includes("INSUFFICIENT_FLY_COINS")) return json({ error: "飛飛幣不足，請降低下注金額。" }, 409);
     return json({ error: "本局尚未完成入帳，請稍後重試；系統不會重複扣款。" }, 503);
   }
