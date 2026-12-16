@@ -8,7 +8,9 @@ note:["音符","🎵"],bolt:["閃電","⚡"],wild:["五彩星","🌟"],scatter:[
 let bet=100,balance=0,busy=false,paused=false,serverState={mode:"base",free:0,freeMult:2,cheer:0},timer=null;
 const money=n=>Math.floor(Number(n)||0).toLocaleString("en-US");
 function renderHud(){
+if(serverState.mode==="free"&&Number(serverState.baseBet)>0)bet=Number(serverState.baseBet);
 $("balance").textContent=money(balance);$("bet").textContent=money(bet);
+$("betDown").disabled=busy||serverState.mode==="free";$("betUp").disabled=busy||serverState.mode==="free";
 $("mode").textContent=serverState.mode==="free"?"免費遊戲":"一般遊戲";
 $("cheer").textContent=(serverState.cheer||0)+" / 12";
 $("rounds").textContent=serverState.free||0;
@@ -28,12 +30,13 @@ cell.textContent=meta[1];const small=document.createElement("small");small.textC
 function setStatus(text){$("status").textContent=text;}
 async function spin(){
 if(busy||paused)return;
+let autoContinue=false;
 busy=true;$("spin").disabled=true;setStatus("伺服器正在計算本局…");$("event").textContent="安全連線中";
 try{
 const response=await fetch("/api/auth/game/yingyuan/spin",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:crypto.randomUUID(),bet})});
 const data=await response.json();
 if(!response.ok)throw new Error(data.error||"遊戲服務暫時無法使用。");
-balance=data.balance;serverState=data.state;renderHud();draw(data.grid);
+balance=data.balance;serverState=data.state;autoContinue=true;renderHud();draw(data.grid);
 const total=(data.cascades||[]).reduce((n,c)=>n+(Number(c.prize)||0),0);
 $("win").textContent="WIN "+money(data.payout);
 $("event").textContent=(data.events||[]).join("／")||"本局結束";
@@ -45,7 +48,7 @@ if(data.freeGameEnded){$("event").textContent="免費遊戲結算";setStatus("�
 }catch(error){setStatus(error.message||"連線失敗，請稍後重試。");}
 finally{
 busy=false;$("spin").disabled=false;
-if(serverState.mode==="free"&&serverState.free>0&&!paused)timer=setTimeout(spin,900);
+if(autoContinue&&serverState.mode==="free"&&serverState.free>0&&!paused)timer=setTimeout(spin,900);
 }
 }
 $("spin").addEventListener("click",spin);
