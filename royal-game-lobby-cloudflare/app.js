@@ -1135,6 +1135,7 @@ loadSession();
   openButton.addEventListener("click", () => {
     if (frame.src === "about:blank") frame.src = frame.dataset.src;
     dialog.showModal();
+    frame.contentWindow?.postMessage({ type: "ROYAL_GAME_RESUME" }, location.origin);
   });
   const close = () => { dialog.close(); };
   closeButton.addEventListener("click", close);
