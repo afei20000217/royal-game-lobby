@@ -1,4 +1,4 @@
-import { playYingyuanSpin } from "../../../../../lib/yingyuan-engine.js";
+import { playYingyuanSpin } from "../../../../lib/yingyuan-engine.js";
 
 const COOKIE = "__Host-royal_session";
 const DEFAULT_STATE = { mode: "base", free: 0, freeMult: 2, cheer: 0 };
