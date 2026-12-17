@@ -31,10 +31,10 @@ async function callShanhaijing(action) {
   return result;
 }
 
-function applyServerRound(result, includeBoard = true) {
+function applyServerRound(result, includeBoard = true, baseline = null) {
   const state = result.state;
   if (!state) throw new Error('伺服器回傳的遊戲狀態無效。');
-  const oldStake = wallet.totalStake, oldWon = wallet.totalWon;
+  const oldStake = baseline?.totalStake ?? wallet.totalStake, oldWon = baseline?.totalWon ?? wallet.totalWon;
   balance = cents(result.balance);
   wallet.balance = balance;
   wallet.totalStake = cents(oldStake + Number(result.charged || 0));
@@ -102,10 +102,11 @@ spin = async function (automatic = false) {
   sharedRoundLock = true;
   ui();
   try {
+    const baseline = { totalStake: wallet.totalStake, totalWon: wallet.totalWon };
     const result = await callShanhaijing('spin');
     gameRng = seededRandom(result.seed);
     await localSpin(automatic);
-    applyServerRound(result, true);
+    applyServerRound(result, true, baseline);
     if (result.payout > 0) status(`本局伺服器派彩 ${money(result.payout)}，已存入共用錢包。`);
   } catch (error) {
     status(error.message || '伺服器結算失敗，請重試。');
@@ -121,10 +122,11 @@ buyFeature = async function () {
   sharedRoundLock = true;
   ui();
   try {
+    const baseline = { totalStake: wallet.totalStake, totalWon: wallet.totalWon };
     const result = await callShanhaijing('buy');
     serverFeatureMode = result.mode;
     await localBuyFeature();
-    applyServerRound(result, false);
+    applyServerRound(result, false, baseline);
     status('免費遊戲已由伺服器啟動，扣款已同步至共用錢包。');
   } catch (error) {
     status(error.message || '購買免費遊戲失敗，請稍後重試。');
