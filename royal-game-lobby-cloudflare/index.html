@@ -8,7 +8,7 @@
   <title>皇家遊戲大廳</title>
   <link rel="stylesheet" href="/page-loader.css" />
   <script src="/page-loader.js" defer></script>
-  <link rel="stylesheet" href="/styles.css?v=entry-hover-20261217" />
+  <link rel="stylesheet" href="/styles.css?v=platform-dialog-20261217" />
   <script src="/app.js?v=wallet-sync-20261217" defer></script>
 </head>
 <body>
@@ -56,7 +56,7 @@
         <button class="game-carousel-arrow game-carousel-prev" type="button" aria-label="向左移動遊戲列表" disabled><span aria-hidden="true">‹</span></button>
         <div class="game-carousel-window">
           <section id="game-gallery" class="game-gallery" aria-label="遊戲選擇">
-            <a class="game-tile game-tile-link" href="/games/shanhaijing/" aria-label="開啟山海經遊戲"><img src="/game-art/shanhaijing.png" alt="山海經遊戲主視覺" /><strong class="game-name">山海經</strong><span class="game-status">進入遊戲</span></a>
+            <button class="game-tile game-tile-button" id="open-shanhaijing-game" type="button" aria-label="在大廳內開啟山海經"><img src="/game-art/shanhaijing.png" alt="山海經遊戲主視覺" /><strong class="game-name">山海經</strong><span class="game-status">進入遊戲</span></button>
             <button class="game-tile game-tile-button" id="open-yingyuan-game" type="button" aria-label="在大廳內開啟應援全開"><img src="/game-art/yingyuan-quankai.png" alt="應援全開遊戲主視覺" /><strong class="game-name">應援全開</strong><span class="game-status">進入遊戲</span></button>
             <article class="game-tile" aria-label="捕魚機，目前尚未開放"><img src="/game-art/28EF3AA5-45AF-4846-BB64-9DF2BA758E3E.png" alt="捕魚機遊戲主視覺" /><strong class="game-name">捕魚機</strong><span class="game-status">尚未開放</span></article>
             <article class="game-tile" aria-label="百家樂，目前尚未開放"><img src="/game-art/IMG_0694.png" alt="百家樂遊戲主視覺" /><strong class="game-name">百家樂</strong><span class="game-status">尚未開放</span></article>
@@ -283,6 +283,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <dialog id="shanhaijing-dialog" class="yingyuan-dialog" aria-label="山海經遊戲視窗"><div class="yingyuan-dialog-bar"><strong>山海經</strong><button id="close-shanhaijing-game" type="button" aria-label="關閉遊戲">返回大廳 ×</button></div><iframe id="shanhaijing-frame" title="山海經遊戲" src="about:blank" data-src="/games/shanhaijing/?platform=royal" loading="lazy" allow="fullscreen"></iframe></dialog>
   <dialog id="yingyuan-dialog" class="yingyuan-dialog" aria-label="應援全開遊戲視窗"><div class="yingyuan-dialog-bar"><strong>應援全開！</strong><button id="close-yingyuan-game" type="button" aria-label="關閉遊戲">返回大廳 ×</button></div><iframe id="yingyuan-frame" title="應援全開遊戲" src="about:blank" data-src="/games/yingyuan/" loading="lazy" allow="fullscreen"></iframe></dialog>
   </body>
 </html>
