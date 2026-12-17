@@ -110,11 +110,12 @@ async function loadAccountBalance(){
     balance=cents(result.user.flyCoins);wallet.balance=balance;walletReady=true;status('已載入帳戶飛飛幣餘額。');ui();
   }catch(error){walletReady=false;balance=0;status('無法讀取帳戶飛飛幣，請返回大廳登入後重試。');ui();}
 }
+let lobbyAudioPaused=false;
 /* BGM starts only after a real player gesture.  This satisfies browser
    autoplay rules while keeping the soundtrack looping through scene changes. */
 function startBgm(){
   const bgm=$('#bgm');
-  if(!bgm||!bgm.paused)return;
+  if(lobbyAudioPaused||!bgm||!bgm.paused)return;
   bgm.volume=.42;
   bgm.play().catch(()=>{/* The next player gesture retries automatically. */});
 }
@@ -122,21 +123,21 @@ function startBgm(){
    It is separate from BGM, so stopping a spin never interrupts the music. */
 function startReelSfx(){
   const sfx=$('#reelSfx');
-  if(!sfx)return;
+  if(lobbyAudioPaused||!sfx)return;
   sfx.pause();sfx.currentTime=0;sfx.volume=.5;
   sfx.play().catch(()=>{/* A later SPIN gesture retries if the browser blocks audio. */});
 }
 function stopReelSfx(){
   const sfx=$('#reelSfx');
   if(!sfx)return;
-  const fade=()=>{sfx.volume=Math.max(0,sfx.volume-.1);if(sfx.volume>0){setTimeout(fade,28);return;}sfx.pause();sfx.currentTime=0;sfx.volume=.5;};
+  const fade=()=>{if(lobbyAudioPaused){sfx.pause();sfx.currentTime=0;sfx.volume=.5;return;}sfx.volume=Math.max(0,sfx.volume-.1);if(sfx.volume>0){setTimeout(fade,28);return;}sfx.pause();sfx.currentTime=0;sfx.volume=.5;};
   fade();
 }
 /* A short, independent confirmation sound for a manual SPIN press.  It uses
    its own audio element, so it never pauses or replaces the looping BGM. */
 function playSpinClickSfx(){
   const sfx=$('#spinClickSfx');
-  if(!sfx)return;
+  if(lobbyAudioPaused||!sfx)return;
   sfx.pause();
   sfx.currentTime=0;
   sfx.muted=false;
@@ -152,6 +153,20 @@ function playSpinClickSfx(){
 }
 /* Start immediately when the browser permits autoplay.  Browsers that block
    unmuted autoplay fall back to the pointer listener below. */
+function setLobbyAudioPaused(paused){
+  lobbyAudioPaused=paused;
+  if(paused){
+    [$('#bgm'),$('#reelSfx'),$('#spinClickSfx')].forEach(audio=>{
+      if(!audio)return;
+      audio.pause();audio.currentTime=0;
+    });
+  }else startBgm();
+}
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent||event.origin!==location.origin||!event.data)return;
+  if(event.data.type==='ROYAL_GAME_PAUSE')setLobbyAudioPaused(true);
+  if(event.data.type==='ROYAL_GAME_RESUME')setLobbyAudioPaused(false);
+});
 startBgm();
 document.addEventListener('pointerdown',startBgm,{passive:true});
 /* Named feature panels avoid relying on fragile DOM child positions. */
