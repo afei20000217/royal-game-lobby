@@ -2157,5 +2157,5 @@ body[data-mode] footer #spin:disabled::before{display:none!important;opacity:0!i
 /* 大廳嵌入時，使用寬版畫布並由平台視窗統一提供返回控制。 */
 body.is-embedded{min-height:100svh;overflow:auto;background-attachment:scroll!important}
 body.is-embedded .lobby-return{display:none!important}
-@media(min-width:621px){body.is-embedded main{width:min(430px,100vw);max-width:430px;min-height:0;margin:0 auto;padding:0 10px 14px;transform:scale(1.45);transform-origin:top center}body.is-embedded header{width:100%}body.is-embedded .game,body.is-embedded footer{width:100%;max-width:430px}}
+@media(min-width:621px){body.is-embedded main{width:min(1006px,100vw);max-width:1006px;min-height:0;margin:0 auto;padding:0 10px 14px;transform:scale(1.45);transform-origin:top center}body.is-embedded header{width:100%}body.is-embedded .game,body.is-embedded footer{width:100%;max-width:1006px}}
 @media(max-width:620px){body.is-embedded main{transform:none!important}}
