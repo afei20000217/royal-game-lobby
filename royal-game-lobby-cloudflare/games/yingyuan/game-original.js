@@ -734,6 +734,7 @@ async function playRound() {
   }
   const serverState = result.state || {};
   state.balance = Number(result.balance || 0);
+  if (window.parent !== window) window.parent.postMessage({ type: "ROYAL_GAME_WALLET_UPDATED" }, location.origin);
   state.energy = Number(serverState.cheer || 0);
   state.freeSpins = Number(serverState.free || 0);
   state.freeMultiplier = Number(serverState.freeMult || 2);
@@ -897,7 +898,7 @@ window.addEventListener("message", event => {
   if (event.data.type === "ROYAL_GAME_PAUSE") lobbyPaused = true;
   if (event.data.type === "ROYAL_GAME_RESUME") {
     lobbyPaused = false;
-    if (!state.walletReady && !state.busy) { state.busy = true; void loadWalletState(); return; }
+    if (!state.busy) { state.busy = true; void loadWalletState(); return; }
     if (state.freeSpins > 0 && !state.busy) void runGameSequence();
   }
 });

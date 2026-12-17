@@ -1135,6 +1135,10 @@ loadSession();
   frame.addEventListener("load", () => {
     if (dialog.open) frame.contentWindow?.postMessage({ type: "ROYAL_GAME_RESUME" }, location.origin);
   });
+  window.addEventListener("message", (event) => {
+    if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.type !== "ROYAL_GAME_WALLET_UPDATED") return;
+    void loadSession();
+  });
   openButton.addEventListener("click", () => {
     if (frame.src === "about:blank") frame.src = frame.dataset.src;
     dialog.showModal();
@@ -1143,5 +1147,8 @@ loadSession();
   const close = () => { dialog.close(); };
   closeButton.addEventListener("click", close);
   dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
-  dialog.addEventListener("close", () => { frame.contentWindow?.postMessage({type:"ROYAL_GAME_PAUSE"}, location.origin); });
+  dialog.addEventListener("close", () => {
+    frame.contentWindow?.postMessage({ type: "ROYAL_GAME_PAUSE" }, location.origin);
+    void loadSession();
+  });
 })();
