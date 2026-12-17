@@ -17,9 +17,17 @@
 11. 等部署完成後，開啟 Cloudflare Pages 提供的 `*.pages.dev` 網址。
 
 12. 在同一個 D1 資料庫執行 `migrations/0011_authoritative_game_wallet.sql`，建立與 `users.id`（TEXT）相容的遊戲交易帳本，並啟用餘額不足時拒絕扣款、交易請求不可重複的資料庫保護。單筆交易金額上限為 1,000,000,000,000 飛飛幣，以容納伺服器計算的高額彩金。
-13. 執行 `migrations/0012_yingyuan_game_state.sql`，建立應援全開的玩家遊戲狀態與每局結果紀錄表。
+13. 首次新增應援全開資料表時才執行 `migrations/0012_yingyuan_game_state.sql`；現有正式資料庫已完成，請勿重跑。
 14. 執行 `migrations/0013_yingyuan_spin_lock.sql`，避免同一玩家同時送出多筆旋轉時重複消耗免費回合或覆寫遊戲狀態。
 15. 應援全開使用 `/api/auth/game/yingyuan/spin` 伺服器端結算；前端只提交下注額與唯一請求 ID，不得提交盤面或彩金。免費遊戲沿用觸發免費遊戲時的原始下注額。
+
+> 既有正式 D1 已建立 `game_wallet_transactions`、`yingyuan_game_state`、`yingyuan_game_rounds`、`yingyuan_spin_locks`。部署或接手既有資料庫時，先檢查資料表與 Pages 的 `DB` binding；已存在的 migration 不要重複執行。GitHub 內的 migration 檔僅記錄結構，不代表目前 Cloudflare 專案的實際 binding 狀態。
+
+## 《應援全開！》原版
+
+大廳入口 `/games/yingyuan/` 使用找回的 Cheer Rush v57 完整版本，包含原版 5×4、1024 Ways、符號、美術素材、角色動畫、連消、應援值、角色技能、免費遊戲與幸運重轉。原始 prototype 已保留在 `games/yingyuan-prototype/`，不作為正式遊戲入口。
+
+玩法盤面、隨機事件、連消與彩金在 `functions/lib/yingyuan-engine.js` 由 Pages Function 計算；瀏覽器只送出下注額和唯一請求 ID，並播放伺服器回傳的動畫盤面。扣款、彩金與免費遊戲狀態使用既有共用錢包及 D1 表。
 
 Cloudflare Pages Functions 會從 Pages 專案 Root directory（`royal-game-lobby-cloudflare`）內的 `functions/` 目錄自動部署。使用 Git 整合後，推送新提交會觸發新的部署。資料庫 migration 必須在正確的 D1 資料庫執行；僅推送 GitHub 程式碼不會自動建立 D1 資料表。
 

@@ -1,11 +1,149 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#160b1d"><title>應援全開！</title><link rel="stylesheet" href="game.css"></head>
-<body><main class="game-shell">
-<header class="top"><div><small>CHEER RUSH · ROYAL GAME LOBBY</small><h1>應援全開！</h1></div><div class="demo-tag">帳戶飛飛幣・伺服器結算</div></header>
-<section class="hud"><div><small>模式</small><b id="mode">一般遊戲</b></div><div><small>應援值</small><b id="cheer">0 / 12</b></div><div><small>倍率</small><b id="multiplier">×1</b></div><div><small>免費回合</small><b id="rounds">0</b></div></section>
-<section class="stage"><div class="stage-head"><span>1024 WAYS</span><span id="status">按下 SPIN，讓應援開始！</span></div><div id="board" class="board" aria-label="5軸4列遊戲盤面"></div><div class="stage-foot"><span id="event">等待旋轉</span><strong id="win">WIN 0</strong></div></section>
-<section class="controls"><div class="balance"><small>帳戶飛飛幣</small><b id="balance">10,000</b></div><div class="bet-controls"><button id="betDown" aria-label="減少下注">−</button><div><small>總下注</small><b id="bet">100</b></div><button id="betUp" aria-label="增加下注">＋</button></div><button id="spin" class="spin">SPIN</button><button id="rules" class="secondary">賠率／玩法</button><button id="reset" class="secondary">更新帳戶餘額</button></section>
-<p class="notice">每局結果由伺服器計算，下注與彩金直接連動帳戶飛飛幣。請先登入皇家遊戲大廳。RTP 尚未完成數值校準。</p>
-</main>
-<dialog id="rulesDialog"><button class="x" id="closeRules">×</button><h2>賠率與玩法</h2><p>連續自第 1 軸起出現 3 軸以上相同符號即可中獎，不要求同一列。五彩星可代替一般付費符號，勝利哨不參與 Ways 賠付。</p><div id="paytable"></div><p>一般連消倍率：×1 → ×2 → ×3 → ×5 → ×10。免費遊戲初始倍率 ×2，每次連消 +1，最高 ×20。</p><p>勝利哨：一般遊戲 3 個＝8 回合、4 個＝10 回合、5 個以上＝12 回合；免費遊戲 3 個以上再獲 3 回合。</p></dialog>
-<script src="game-server.js"></script></body></html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071a39">
+  <title>應援全開！</title>
+  <link rel="preload" as="image" href="game-assets/symbols-centered/captain.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/ace.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/sweetheart.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/dancer.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/megaphone.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/flag.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/sticks.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/bow.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/note.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/bolt.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/wild.webp">
+  <link rel="preload" as="image" href="game-assets/symbols-centered/scatter.webp">
+  <link rel="preload" as="image" href="game-assets/characters-animated/captain-open.webp" fetchpriority="low">
+  <link rel="preload" as="image" href="game-assets/characters-animated/ace-open.webp" fetchpriority="low">
+  <link rel="preload" as="image" href="game-assets/characters-animated/sweetheart-open.webp" fetchpriority="low">
+  <link rel="preload" as="image" href="game-assets/characters-animated/dancer-open.webp" fetchpriority="low">
+  <link rel="preload" as="image" href="game-assets/free-game-intro.webp">
+  <link rel="preload" as="image" href="game-assets/jackpot-total-win.webp?v=56">
+  <link rel="stylesheet" href="game.css?v=57">
+</head>
+<body>
+  <audio id="backgroundMusic" loop preload="auto" playsinline aria-hidden="true">
+    <source src="game-assets/cheer-bgm.m4a" type="audio/mp4">
+  </audio>
+  <audio id="winSound" preload="auto" playsinline aria-hidden="true">
+    <source src="game-assets/win-sound.m4a" type="audio/mp4">
+  </audio>
+
+  <div id="freeGameIntro" class="free-game-intro" role="button" tabindex="0" aria-label="點擊開始免費遊戲" hidden>
+    <img src="game-assets/free-game-intro.webp" width="1536" height="1024" alt="四位啦啦隊女孩舉著免費遊戲看板">
+    <strong>點擊畫面開始</strong>
+  </div>
+
+  <div id="jackpotSummary" class="jackpot-summary" role="button" tabindex="0" aria-label="免費遊戲結束，點擊繼續遊戲" hidden>
+    <div class="jackpot-summary-card">
+      <img src="game-assets/jackpot-total-win.webp?v=56" width="1536" height="1024" alt="四位啦啦隊女孩舉著獲得彩金看板">
+      <strong id="jackpotTotalAmount">0.00</strong>
+    </div>
+    <span>點擊畫面繼續</span>
+  </div>
+
+  <div class="character-stage" aria-hidden="true">
+    <div class="background-character character-captain" data-character="captain">
+      <img class="character-frame character-open" src="game-assets/characters-animated/captain-open.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-smile" src="game-assets/characters-animated/captain-smile.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-blink" src="game-assets/characters-animated/captain-blink.webp" width="768" height="1152" alt="" decoding="async">
+    </div>
+    <div class="background-character character-ace" data-character="ace">
+      <img class="character-frame character-open" src="game-assets/characters-animated/ace-open.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-smile" src="game-assets/characters-animated/ace-smile.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-blink" src="game-assets/characters-animated/ace-blink.webp" width="768" height="1152" alt="" decoding="async">
+    </div>
+    <div class="background-character character-sweetheart" data-character="sweetheart">
+      <img class="character-frame character-open" src="game-assets/characters-animated/sweetheart-open.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-smile" src="game-assets/characters-animated/sweetheart-smile.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-blink" src="game-assets/characters-animated/sweetheart-blink.webp" width="768" height="1152" alt="" decoding="async">
+    </div>
+    <div class="background-character character-dancer" data-character="dancer">
+      <img class="character-frame character-open" src="game-assets/characters-animated/dancer-open.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-smile" src="game-assets/characters-animated/dancer-smile.webp" width="768" height="1152" alt="" decoding="async">
+      <img class="character-frame character-blink" src="game-assets/characters-animated/dancer-blink.webp" width="768" height="1152" alt="" decoding="async">
+    </div>
+  </div>
+
+  <main class="game" aria-label="啦啦隊主題老虎機遊戲">
+    <header class="topbar">
+      <button id="forceFreeButton" class="force-free-button" type="button">免費遊戲(強開)</button>
+      <img src="game-assets/game-logo-tight.png" width="1774" height="760" alt="應援全開！" class="game-logo" fetchpriority="high">
+      <div class="top-actions">
+        <div id="modeBadge" class="mode-badge">一般遊戲</div>
+        <button id="rulesButton" class="rules-button" type="button" aria-label="查看遊戲說明">遊戲說明</button>
+      </div>
+    </header>
+
+    <section class="energy-wrap" aria-label="應援值">
+      <img src="game-assets/energy-frame.webp" width="1200" height="180" alt="" class="energy-frame">
+      <div class="energy-content">
+        <span class="energy-label">應援值</span>
+        <div id="energyBlocks" class="energy-blocks" aria-live="polite"></div>
+        <span id="energyCount" class="energy-count">0 / 12</span>
+      </div>
+    </section>
+
+    <section class="play-area">
+      <aside id="freeSpinsPanel" class="free-spins-panel" aria-live="polite" hidden>
+        <span>免費遊戲</span>
+        <strong id="freeSpinsCount">0</strong>
+        <small>剩餘回合</small>
+      </aside>
+      <div class="board-shell">
+        <img src="game-assets/reel-frame-tight.webp" width="1125" height="650" alt="" class="reel-frame">
+        <div id="reels" class="reels" aria-label="五軸四列遊戲盤面"></div>
+        <div id="boardStatus" class="board-status" aria-live="assertive"></div>
+        <div id="winCelebration" class="win-celebration" aria-live="assertive" hidden>
+          <img id="winTierArt" src="" alt="">
+          <strong id="winTierAmount">+0.00</strong>
+        </div>
+      </div>
+      <aside class="side-panel">
+        <div class="multiplier-card">
+          <span>連消倍率</span>
+          <strong id="multiplier">×1</strong>
+          <small id="cascadeText">等待旋轉</small>
+        </div>
+        <button id="spinButton" class="spin-button" type="button" aria-label="旋轉">
+          <img src="game-assets/spin.webp" width="360" height="342" alt="">
+          <span class="sr-only">旋轉</span>
+        </button>
+      </aside>
+    </section>
+
+    <section class="bottom-bar">
+      <div class="info-shell">
+        <img src="game-assets/info-frame-tight.webp" width="986" height="175" alt="" class="info-frame">
+        <div class="info-grid">
+          <div class="info-item"><span>餘額</span><strong id="balance">10,000.00</strong></div>
+          <div class="info-item bet-item">
+            <span>下注</span>
+            <div class="bet-control"><button id="betDown" type="button" aria-label="減少下注">−</button><strong id="bet">100.00</strong><button id="betUp" type="button" aria-label="增加下注">＋</button></div>
+          </div>
+          <div class="info-item"><span>贏得</span><strong id="win">0.00</strong></div>
+        </div>
+      </div>
+      <p id="message" class="message" aria-live="polite">按下 SPIN，讓應援開始！</p>
+    </section>
+  </main>
+
+  <dialog id="rulesDialog" class="rules-dialog" aria-label="遊戲說明">
+    <button id="closeRules" class="dialog-close" type="button" aria-label="關閉遊戲說明">×</button>
+    <div class="rules-page-wrap">
+      <img id="rulesPageImage" class="rules-page-image" src="game-assets/rules/rules-01-how-to-play.png" alt="遊戲說明，第 1 頁：基本玩法">
+    </div>
+    <div class="rules-controls">
+      <button id="rulesPrevious" type="button" class="rules-nav" aria-label="上一頁">‹ 上一頁</button>
+      <span id="rulesPageCount" class="rules-page-count" aria-live="polite">1 / 6</span>
+      <button id="rulesNext" type="button" class="rules-nav" aria-label="下一頁">下一頁 ›</button>
+    </div>
+  </dialog>
+
+  <script src="game-original.js?v=57"></script>
+</body>
+</html>

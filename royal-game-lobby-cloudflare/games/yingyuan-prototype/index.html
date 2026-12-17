@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#160b1d"><title>應援全開！</title><link rel="stylesheet" href="game.css"></head>
+<body><main class="game-shell">
+<header class="top"><div><small>CHEER RUSH · ROYAL GAME LOBBY</small><h1>應援全開！</h1></div><div class="demo-tag">帳戶飛飛幣・伺服器結算</div></header>
+<section class="hud"><div><small>模式</small><b id="mode">一般遊戲</b></div><div><small>應援值</small><b id="cheer">0 / 12</b></div><div><small>倍率</small><b id="multiplier">×1</b></div><div><small>免費回合</small><b id="rounds">0</b></div></section>
+<section class="stage"><div class="stage-head"><span>1024 WAYS</span><span id="status">按下 SPIN，讓應援開始！</span></div><div id="board" class="board" aria-label="5軸4列遊戲盤面"></div><div class="stage-foot"><span id="event">等待旋轉</span><strong id="win">WIN 0</strong></div></section>
+<section class="controls"><div class="balance"><small>帳戶飛飛幣</small><b id="balance">10,000</b></div><div class="bet-controls"><button id="betDown" aria-label="減少下注">−</button><div><small>總下注</small><b id="bet">100</b></div><button id="betUp" aria-label="增加下注">＋</button></div><button id="spin" class="spin">SPIN</button><button id="rules" class="secondary">賠率／玩法</button><button id="reset" class="secondary">更新帳戶餘額</button></section>
+<p class="notice">每局結果由伺服器計算，下注與彩金直接連動帳戶飛飛幣。請先登入皇家遊戲大廳。RTP 尚未完成數值校準。</p>
+</main>
+<dialog id="rulesDialog"><button class="x" id="closeRules">×</button><h2>賠率與玩法</h2><p>連續自第 1 軸起出現 3 軸以上相同符號即可中獎，不要求同一列。五彩星可代替一般付費符號，勝利哨不參與 Ways 賠付。</p><div id="paytable"></div><p>一般連消倍率：×1 → ×2 → ×3 → ×5 → ×10。免費遊戲初始倍率 ×2，每次連消 +1，最高 ×20。</p><p>勝利哨：一般遊戲 3 個＝8 回合、4 個＝10 回合、5 個以上＝12 回合；免費遊戲 3 個以上再獲 3 回合。</p></dialog>
+<script src="game-server.js"></script></body></html>

@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "旋轉資料格式錯誤。" }, 400); }
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
   const bet = Number(body.bet);
-  if (!/^[0-9a-f-]{36}$/i.test(requestId) || !Number.isSafeInteger(bet) || bet < 1 || bet > 100000) {
+  if (!/^[0-9a-f-]{36}$/i.test(requestId) || !Number.isSafeInteger(bet) || bet < 100 || bet > 1000 || bet % 100 !== 0) {
     return json({ error: "下注資料無效。" }, 400);
   }
 
@@ -73,12 +73,14 @@ export async function onRequestPost({ request, env }) {
   const createdAt = Math.floor(Date.now() / 1000);
   const response = {
     grid: result.grid,
+    steps: result.steps,
     cascades: result.cascades,
     events: result.events,
     charged: result.charged,
     payout: result.payout,
     state: result.state,
     scatters: result.scatters,
+    awarded: result.awarded,
     freeGameEnded: result.freeGameEnded
   };
   const responseJson = JSON.stringify(response);

@@ -1132,6 +1132,9 @@ loadSession();
   const frame = document.getElementById("yingyuan-frame");
   const closeButton = document.getElementById("close-yingyuan-game");
   if (!openButton || !dialog || !frame || !closeButton) return;
+  frame.addEventListener("load", () => {
+    if (dialog.open) frame.contentWindow?.postMessage({ type: "ROYAL_GAME_RESUME" }, location.origin);
+  });
   openButton.addEventListener("click", () => {
     if (frame.src === "about:blank") frame.src = frame.dataset.src;
     dialog.showModal();
