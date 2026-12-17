@@ -109,7 +109,7 @@ button { font: inherit; }
   --sway-duration: 4.2s;
   position: absolute;
   bottom: -1.5svh;
-  width: clamp(390px, 32vw, 620px);
+  width: clamp(360px, 29vw, 560px);
   aspect-ratio: 2 / 3;
   transform-origin: 50% 100%;
   will-change: transform;
@@ -135,8 +135,8 @@ button { font: inherit; }
 .background-character.is-blinking .character-blink { opacity: 1; }
 
 .character-captain { left: clamp(-190px, -6vw, -64px); --sway-duration: 4.6s; }
-.character-ace { left: clamp(48px, 7vw, 132px); --sway-duration: 3.9s; animation-delay: -1.7s; }
-.character-sweetheart { right: clamp(48px, 7vw, 132px); --sway-duration: 4.3s; animation-delay: -2.4s; }
+.character-ace { left: clamp(0px, 2vw, 32px); --sway-duration: 3.9s; animation-delay: -1.7s; }
+.character-sweetheart { right: clamp(0px, 2vw, 32px); --sway-duration: 4.3s; animation-delay: -2.4s; }
 .character-dancer { right: clamp(-190px, -6vw, -64px); --sway-duration: 4.8s; animation-delay: -3.1s; }
 
 .game {
@@ -189,7 +189,7 @@ button { font: inherit; }
 .play-area { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; flex: 1 1 0; min-height: 0; }
 .board-shell {
   position: relative; aspect-ratio: 1.731;
-  height: 100%; width: auto; max-width: min(calc(100% - 416px), 1470px);
+  height: 100%; width: auto; max-width: min(calc(100% - 520px), 1470px);
   flex: 0 1 auto;
 }
 .reel-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 1; pointer-events: none; }
@@ -487,10 +487,10 @@ button { font: inherit; }
 }
 
 @media (max-width: 720px) {
-  .background-character { bottom: 3svh; width: 68vw; opacity: .82; }
+  .background-character { bottom: 3svh; width: 50vw; opacity: .88; }
   .character-captain { left: -33vw; }
-  .character-ace { left: 4vw; }
-  .character-sweetheart { right: 4vw; }
+  .character-ace { left: -8vw; }
+  .character-sweetheart { right: -8vw; }
   .character-dancer { right: -33vw; }
   .game { justify-content: center; gap: 2px; padding-left: 2px; padding-right: 2px; }
   .topbar { padding: 28px 0 0; }
@@ -499,8 +499,8 @@ button { font: inherit; }
   .top-actions { right: 6px; top: 8px; transform: none; gap: 5px; }
   .energy-wrap { width: min(100%, 520px); margin: 0 auto -18px; }
   .play-area { display: block; flex: 0 0 auto; min-height: auto; }
-  .board-shell { width: min(100%, 122.1svh); height: auto; max-width: none; margin: 0 auto; }
-  .play-area.free-mode .board-shell { width: min(calc(100% - 90px), 122.1svh); margin-left: 88px; margin-right: 2px; }
+  .board-shell { width: min(calc(100% - 64px), 122.1svh); height: auto; max-width: none; margin: 0 auto; }
+  .play-area.free-mode .board-shell { width: min(calc(100% - 64px), 122.1svh); margin-left: 62px; margin-right: 2px; }
   .free-spins-panel {
     left: 2px; top: calc((100% - 104px) / 2); transform: translateY(-50%); width: 82px; min-height: 104px;
     padding: 10px 4px 8px; border-radius: 14px;
@@ -538,8 +538,8 @@ button { font: inherit; }
   .play-area { display: flex; flex: 1 1 0; min-height: 0; }
   .board-shell,
   .play-area.free-mode .board-shell {
-    width: auto; height: 100%; max-width: calc(100% - 206px);
-    max-height: calc((100vw - 206px) / 1.731); margin: 0 auto;
+    width: auto; height: 100%; max-width: calc(100% - 220px);
+    max-height: calc((100vw - 220px) / 1.731); margin: 0 auto;
   }
   .free-spins-panel {
     left: 2px; top: 50%; transform: translateY(-50%); width: 76px; min-height: 92px;
@@ -553,6 +553,9 @@ button { font: inherit; }
   .multiplier-card { width: 76px; min-width: 76px; min-height: 66px; padding: 6px 4px; }
   .multiplier-card strong { font-size: 30px; }
   .spin-button { width: 94px; }
+  .background-character { width: 42vw; }
+  .character-ace { left: -8vw; }
+  .character-sweetheart { right: -8vw; }
   .info-shell { width: min(58vw, 68svh); }
 }
 
