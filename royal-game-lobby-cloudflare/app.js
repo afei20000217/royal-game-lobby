@@ -1152,3 +1152,21 @@ loadSession();
     void loadSession();
   });
 })();
+
+
+/* 山海經：使用與應援全開相同的大廳內嵌視窗 */
+(() => {
+  const openButton = document.getElementById("open-shanhaijing-game");
+  const dialog = document.getElementById("shanhaijing-dialog");
+  const frame = document.getElementById("shanhaijing-frame");
+  const closeButton = document.getElementById("close-shanhaijing-game");
+  if (!openButton || !dialog || !frame || !closeButton) return;
+  openButton.addEventListener("click", () => {
+    if (frame.src === "about:blank") frame.src = frame.dataset.src;
+    dialog.showModal();
+  });
+  const close = () => dialog.close();
+  closeButton.addEventListener("click", close);
+  dialog.addEventListener("click", event => { if (event.target === dialog) close(); });
+  dialog.addEventListener("close", () => { void loadSession(); });
+})();
