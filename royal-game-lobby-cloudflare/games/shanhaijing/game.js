@@ -93,8 +93,10 @@ const wallet=loadWallet();
 function saveWallet(){
   wallet.balance=cents(balance);
 }
-function debit(amount){const value=cents(amount);balance=cents(balance-value);wallet.totalStake=cents(wallet.totalStake+value);saveWallet();}
-function credit(amount){const value=cents(amount);balance=cents(balance+value);wallet.totalWon=cents(wallet.totalWon+value);saveWallet();}
+/* Wallet mutations are server-owned. These hooks remain for game presentation
+   code, but never change the browser's balance or payout totals. */
+function debit(amount){}
+function credit(amount){}
 function walletNet(){return cents(wallet.totalWon-wallet.totalStake);}
 let board=[],balance=cents(wallet.balance),walletReady=false,bet=100,freeSpins=0,featureSpinLimit=0,globalMultiplier=0,roundWin=0,baseWin=0,spinning=false,skip=false,ante=false,autoPlay=false,autoRemaining=0,gameMode=document.body.dataset.mode||'base',featureWin=0,featureRoundCommitted=false,lockedOrbs=[],spinId=0,cellNodes=[],winCloseTimer=0,roundWinAnimation=0,roundWinAnimating=false,displayedRoundWin=0,featureIntroPending=false,featureReturnPending=false,returnAfterSpin=false, fuxiOrbCasts=0,nuwaOrbCasts=0,featureSpinRetryAvailable=false;
 let tumbleTestPending=new URLSearchParams(location.search).get('test')==='tumble';
