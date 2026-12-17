@@ -99,7 +99,8 @@ async function loadAccountBalance(){
   try{
     const response=await fetch('/api/auth/me',{cache:'no-store',credentials:'same-origin'});
     const result=await response.json();
-    if(!response.ok||!result.user){walletReady=false;balance=0;status('請先登入大廳，再使用帳戶飛飛幣遊玩。');ui();return;}
+    if(!response.ok||!result.user){document.body.classList.remove('game-admin');walletReady=false;balance=0;status('請先登入大廳，再使用帳戶飛飛幣遊玩。');ui();return;}
+    document.body.classList.toggle('game-admin',Boolean(result.user.isAdmin));
     balance=cents(result.user.flyCoins);wallet.balance=balance;walletReady=true;status('已載入帳戶飛飛幣餘額。');ui();
   }catch(error){walletReady=false;balance=0;status('無法讀取帳戶飛飛幣，請返回大廳登入後重試。');ui();}
 }
@@ -506,14 +507,23 @@ function reelInnerBounds(){
 /* The one and only clipping window for every moving board object.  It is
    measured from the real 6 x 5 cell window, so frame art is never used as a
    guessed animation boundary and cannot be accidentally covered or clipped. */
+function localScale(element){
+  const rect=element.getBoundingClientRect();
+  return {
+    x:rect.width/(element.offsetWidth||rect.width||1),
+    y:rect.height/(element.offsetHeight||rect.height||1)
+  };
+}
 function ensureReelViewport(){
-  const inner=reelInnerBounds(),reels=inner.reels;
+  const inner=reelInnerBounds(),reels=inner.reels,scale=localScale(reels);
   let viewport=reels.querySelector('.reelViewport');
   if(!viewport){viewport=document.createElement('div');viewport.className='reelViewport';reels.append(viewport);}
-  viewport.style.left=`${inner.left-inner.rect.left}px`;
-  viewport.style.top=`${inner.top-inner.rect.top}px`;
-  viewport.style.width=`${inner.right-inner.left}px`;
-  viewport.style.height=`${inner.height}px`;
+  /* DOMRects are screen-space after the lobby scales the landscape canvas;
+     absolute CSS values inside #reels must stay in its local CSS pixels. */
+  viewport.style.left=`${(inner.left-inner.rect.left)/scale.x}px`;
+  viewport.style.top=`${(inner.top-inner.rect.top)/scale.y}px`;
+  viewport.style.width=`${(inner.right-inner.left)/scale.x}px`;
+  viewport.style.height=`${inner.height/scale.y}px`;
   /* This is an inline hard mask, not a visual guideline.  A few historical
      stylesheet experiments set travelling strips to overflow:visible; the
      viewport itself must nevertheless always crop every child at the exact
@@ -531,17 +541,16 @@ function cascadeStone(html,from,to,reelRect){
   /* Cascade artwork must be clipped to the true 6 x 5 playable window, not
      merely to the larger painted board image.  This prevents a stone from
      ever travelling over the lower ornamental rail or HUD. */
-  const {viewport,rect:viewportRect}=ensureReelViewport();
+  const {viewport,rect:viewportRect}=ensureReelViewport(),scale=localScale(viewport);
   const stone=document.createElement('div');
   stone.className='cascadeStone';stone.innerHTML=html;
-  stone.style.left=`${from.left-viewportRect.left}px`;stone.style.top=`${from.top-viewportRect.top}px`;
-  stone.style.width=`${to.width}px`;stone.style.height=`${to.height}px`;
-  /* Store the physical landing box.  At the end of the fall the very same
-     element is moved into this box with transform:none; it is not swapped for
-     a separately rendered cell image. */
-  stone.dataset.finalLeft=`${to.left-viewportRect.left}px`;
-  stone.dataset.finalTop=`${to.top-viewportRect.top}px`;
-  stone.style.setProperty('--cascade-y',`${to.top-from.top}px`);
+  stone.style.left=`${(from.left-viewportRect.left)/scale.x}px`;stone.style.top=`${(from.top-viewportRect.top)/scale.y}px`;
+  stone.style.width=`${to.width/scale.x}px`;stone.style.height=`${to.height/scale.y}px`;
+  /* Store local CSS coordinates: the viewport may inherit the lobby scale,
+     while DOMRects report post-transform screen-space pixels. */
+  stone.dataset.finalLeft=`${(to.left-viewportRect.left)/scale.x}px`;
+  stone.dataset.finalTop=`${(to.top-viewportRect.top)/scale.y}px`;
+  stone.style.setProperty('--cascade-y',`${(to.top-from.top)/scale.y}px`);
   viewport.append(stone);
   return stone;
 }
@@ -672,22 +681,22 @@ async function clearReelStrip(col,onIncoming){
     const index=row*COLS+col;
     return frozenPositions.has(index)?null:board[index];
   });
-  const {viewport,reelRect,inner}=(()=>{const view=ensureReelViewport();return {viewport:view.viewport,reelRect:view.rect,inner:view.inner};})(),first=cellNodes[col].getBoundingClientRect();
+  const {viewport,reelRect,inner}=(()=>{const view=ensureReelViewport();return {viewport:view.viewport,reelRect:view.rect,inner:view.inner};})(),scale=localScale(viewport),first=cellNodes[col].getBoundingClientRect();
   const rowRects=Array.from({length:ROWS},(_,row)=>cellNodes[row*COLS+col].getBoundingClientRect());
   /* The target is the board's own lower gold rail, not the bottom of the
      surrounding game interface.  Only the narrow painted rail below row 5
      is included in the clear-animation window. */
-  const beltHeight=inner.height;
+  const beltHeight=inner.height/scale.y;
   /* The bottom of row 5 is the board's inner lower-frame boundary.  Clip the
      belt exactly there: it may leave the final row, but never becomes visible
      on top of the gold lower frame, the HUD, or the scene behind the board. */
   const lowerRail=0;
-  const slotTops=rowRects.map(rowRect=>rowRect.top-reelRect.top);
-  strip.className='reelClearStrip';strip.style.left=`${first.left-reelRect.left}px`;strip.style.top='0px';strip.style.width=`${first.width}px`;strip.style.height=`${beltHeight}px`;
+  const slotTops=rowRects.map(rowRect=>(rowRect.top-reelRect.top)/scale.y);
+  strip.className='reelClearStrip';strip.style.left=`${(first.left-reelRect.left)/scale.x}px`;strip.style.top='0px';strip.style.width=`${first.width/scale.x}px`;strip.style.height=`${beltHeight}px`;
   strip.style.setProperty('--clear-track-top','0px');
   strip.style.setProperty('--clear-belt-height',`${beltHeight}px`);
   strip.style.setProperty('--clear-travel',`${beltHeight+lowerRail}px`);
-  strip.innerHTML=`<div class="reelClearTrack">${outgoing.map((symbol,row)=>reelSlotMarkup(symbol,slotTops[row],rowRects[row].height)).join('')}</div>`;
+  strip.innerHTML=`<div class="reelClearTrack">${outgoing.map((symbol,row)=>reelSlotMarkup(symbol,slotTops[row],rowRects[row].height/scale.y)).join('')}</div>`;
   applyReelSlotGeometry(strip);
   /* Both belts occupy identical cell coordinates for this paint.  Removing
      the settled one after the clear belt is attached prevents a visible gap
@@ -721,24 +730,24 @@ async function playReelStrip(col,final,stopped,onMotionStart){
   /* Use the live cell geometry, not equal screen percentages.  The supplied
      frame has padding and divider gaps, so percentage strips can drift over
      symbols instead of occupying one exact reel. */
-  const {viewport,reelRect,inner}=(()=>{const view=ensureReelViewport();return {viewport:view.viewport,reelRect:view.rect,inner:view.inner};})(),first=cellNodes[col].getBoundingClientRect();
+  const {viewport,reelRect,inner}=(()=>{const view=ensureReelViewport();return {viewport:view.viewport,reelRect:view.rect,inner:view.inner};})(),scale=localScale(viewport),first=cellNodes[col].getBoundingClientRect();
   const rowRects=Array.from({length:ROWS},(_,row)=>cellNodes[row*COLS+col].getBoundingClientRect());
-  const beltHeight=inner.height;
+  const beltHeight=inner.height/scale.y;
   /* The clipping window begins at the upper inner rail, above row one.  The
      old strip started exactly at the row-one box, so preview stones visibly
      appeared at that lower line instead of entering through the true top
      boundary. Preserve the same pixels-per-second over this added clearance. */
-  const slotTops=rowRects.map(rowRect=>rowRect.top-reelRect.top);
+  const slotTops=rowRects.map(rowRect=>(rowRect.top-reelRect.top)/scale.y);
   const entryClearance=slotTops[0];
   const travelDistance=beltHeight+entryClearance;
   const travelDuration=Math.round(720*(travelDistance/beltHeight));
-  strip.className='reelStrip';strip.dataset.reelCol=col;strip.style.left=`${first.left-reelRect.left}px`;strip.style.top='0px';strip.style.width=`${first.width}px`;strip.style.height=`${beltHeight}px`;
+  strip.className='reelStrip';strip.dataset.reelCol=col;strip.style.left=`${(first.left-reelRect.left)/scale.x}px`;strip.style.top='0px';strip.style.width=`${first.width/scale.x}px`;strip.style.height=`${beltHeight}px`;
   /* This belt contains only its final five symbols.  It enters from above
      and, once stopped, remains as those exact same DOM nodes.  There is no
      second "fixed" belt to reveal or remove at the stopping frame. */
   strip.style.setProperty('--reel-start-y',`-${travelDistance}px`);
   strip.style.setProperty('--reel-duration',`${travelDuration}ms`);
-  strip.innerHTML=`<div class="reelStripTrack">${landing.map((symbol,row)=>reelSlotMarkup(symbol,slotTops[row],rowRects[row].height)).join('')}${preview.map((symbol,row)=>reelSlotMarkup(symbol,beltHeight+slotTops[row],rowRects[row].height,true)).join('')}</div>`;
+  strip.innerHTML=`<div class="reelStripTrack">${landing.map((symbol,row)=>reelSlotMarkup(symbol,slotTops[row],rowRects[row].height/scale.y)).join('')}${preview.map((symbol,row)=>reelSlotMarkup(symbol,beltHeight+slotTops[row],rowRects[row].height/scale.y,true)).join('')}</div>`;
   applyReelSlotGeometry(strip);
   /* Prepare the fixed landing artwork before the belt starts.  It remains
      completely hidden under the travelling strip, but its decoded image,
