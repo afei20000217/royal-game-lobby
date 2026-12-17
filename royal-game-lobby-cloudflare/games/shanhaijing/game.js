@@ -82,6 +82,10 @@ const WIN_TIERS=[
 ];
 /* The game reads its entry balance from the signed-in lobby account. */
 function cents(value){return Math.round((Number(value)||0)*100)/100;}
+let gameRng=null,serverFeatureMode=null;
+function seededRandom(seed){let a=Number(seed)>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function gameRandom(){return gameRng?gameRng():gameRandom();}
+function shuffleForGame(items){const values=items.slice();for(let i=values.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[values[i],values[j]]=[values[j],values[i]];}return values;}
 function loadWallet(){
   return {balance:0,totalStake:0,totalWon:0};
 }
@@ -299,7 +303,7 @@ function preloadArt(){
 }
 
 function weightPick(table){
-  let roll=Math.random()*Object.values(table).reduce((a,b)=>a+b,0);
+  let roll=gameRandom()*Object.values(table).reduce((a,b)=>a+b,0);
   for(const [id,weight] of Object.entries(table)){roll-=weight;if(roll<=0)return id;}
   return 'green';
 }
@@ -307,26 +311,26 @@ function newSymbol(allowOrb=true){
   const table={...(gameMode==='bonus'?AWAKEN:gameMode==='free'?FREE:BASE)};
   if(!allowOrb)delete table.orb;
   if(ante&&gameMode==='base'){table.fox*=1.8;table.qingqiu*=1.8;}
-  const id=weightPick(table),rare=id==='orb'&&Math.random()<ORB_RARE_CHANCE;
-  const orb=id==='orb'?(rare?RARE_ORBS:NORMAL_ORBS)[Math.floor(Math.random()*(rare?RARE_ORBS:NORMAL_ORBS).length)]:0;
-  return {id,orb,rare,frame:Math.random()<.5?'a':'b',rareStep:id==='orb'?[1,2,3][Math.floor(Math.random()*3)]:0,uid:crypto.randomUUID()};
+  const id=weightPick(table),rare=id==='orb'&&gameRandom()<ORB_RARE_CHANCE;
+  const orb=id==='orb'?(rare?RARE_ORBS:NORMAL_ORBS)[Math.floor(gameRandom()*(rare?RARE_ORBS:NORMAL_ORBS).length)]:0;
+  return {id,orb,rare,frame:gameRandom()<.5?'a':'b',rareStep:id==='orb'?[1,2,3][Math.floor(gameRandom()*3)]:0,uid:crypto.randomUUID()};
 }
 function newOrbSymbol(caster=null){
-  const rare=Math.random()<ORB_RARE_CHANCE;
+  const rare=gameRandom()<ORB_RARE_CHANCE;
   const values=rare?RARE_ORBS:NORMAL_ORBS;
-  return {id:'orb',orb:values[Math.floor(Math.random()*values.length)],rare,frame:caster==='fuxi'?'a':caster==='nuwa'?'b':(Math.random()<.5?'a':'b'),rareStep:[1,2,3][Math.floor(Math.random()*3)],uid:crypto.randomUUID()};
+  return {id:'orb',orb:values[Math.floor(gameRandom()*values.length)],rare,frame:caster==='fuxi'?'a':caster==='nuwa'?'b':(gameRandom()<.5?'a':'b'),rareStep:[1,2,3][Math.floor(gameRandom()*3)],uid:crypto.randomUUID()};
 }
 function injectSpinOrb(target){
   if(target.some(symbol=>symbol?.id==='orb'))return false;
-  if(Math.random()>= (ORB_SPAWN_CHANCE[gameMode]??.42))return false;
-  const slot=Math.floor(Math.random()*target.length);
+  if(gameRandom()>= (ORB_SPAWN_CHANCE[gameMode]??.42))return false;
+  const slot=Math.floor(gameRandom()*target.length);
   target[slot]=newOrbSymbol();
   return true;
 }
 function randomSlots(count){
   const slots=Array.from({length:COLS*ROWS},(_,index)=>index);
   for(let index=slots.length-1;index>0;index--){
-    const pick=Math.floor(Math.random()*(index+1));[slots[index],slots[pick]]=[slots[pick],slots[index]];
+    const pick=Math.floor(gameRandom()*(index+1));[slots[index],slots[pick]]=[slots[pick],slots[index]];
   }
   return slots.slice(0,count);
 }
@@ -340,9 +344,9 @@ function makeSymbol(id){return {id,orb:0,rare:false,rareStep:0,uid:crypto.random
 function applyBonusDistribution(result){
   if(gameMode!=='bonus')return result;
   const slots=randomSlots(COLS*ROWS);
-  const normalId=BONUS_CLUSTER_SYMBOLS[Math.floor(Math.random()*BONUS_CLUSTER_SYMBOLS.length)];
-  if(Math.random()<BONUS_DEITY_EVENT_CHANCE){
-    const deity=Math.random()<.5?'nuwa':'fuxi';
+  const normalId=BONUS_CLUSTER_SYMBOLS[Math.floor(gameRandom()*BONUS_CLUSTER_SYMBOLS.length)];
+  if(gameRandom()<BONUS_DEITY_EVENT_CHANCE){
+    const deity=gameRandom()<.5?'nuwa':'fuxi';
     slots.slice(0,3).forEach(index=>{result[index]=makeSymbol(deity);});
     /* A deity event is its own clean wave.  The former version deliberately
        planted an 8-stone normal group here, which made ordinary symbols
@@ -352,7 +356,7 @@ function applyBonusDistribution(result){
     result[slots[3]]=newOrbSymbol(deity);
     return result;
   }
-  if(Math.random()<BONUS_WIN_ASSIST_CHANCE){
+  if(gameRandom()<BONUS_WIN_ASSIST_CHANCE){
     /* Seven matching stones make a real 8+ hit likely after the remaining
        random draw, without forcing every assisted board to pay. */
     slots.slice(0,7).forEach(index=>{result[index]=makeSymbol(normalId);});
@@ -888,9 +892,9 @@ function splitChildOrb(source,caster='fuxi'){
   const rareSource=source.rare||source.orb>=50;
   const upgradeChance=rareSource?.60:.32;
   let step=sourceStep;
-  if(step<ORB_STEPS.length-1&&Math.random()<upgradeChance){
+  if(step<ORB_STEPS.length-1&&gameRandom()<upgradeChance){
     const maxJump=rareSource?2:1;
-    step=Math.min(ORB_STEPS.length-1,step+1+Math.floor(Math.random()*maxJump));
+    step=Math.min(ORB_STEPS.length-1,step+1+Math.floor(gameRandom()*maxJump));
   }
   const orb=ORB_STEPS[step],rare=rareSource||orb>=50;
   return {...source,orb,rare,frame:caster==='nuwa'?'b':'a',rareStep:rare?(source.rareStep||1):0,uid:crypto.randomUUID()};
@@ -1067,9 +1071,9 @@ async function awakeningPowers(used){
   /* Three Fuxi symbols trigger the split power.  Select unique landing cells
      so the promised 2/4/6 additional balls are never overwritten. */
   if(!used.fuxi&&count('fuxi')>=3){
-    const source=board[orbIndexes[Math.floor(Math.random()*orbIndexes.length)]],requested=[2,4,6][Math.floor(Math.random()*3)],copies=Math.min(requested,Math.max(0,6-orbIndexes.length));
+    const source=board[orbIndexes[Math.floor(gameRandom()*orbIndexes.length)]],requested=[2,4,6][Math.floor(gameRandom()*3)],copies=Math.min(requested,Math.max(0,6-orbIndexes.length));
     if(!copies)return;
-    const choices=board.map((symbol,index)=>symbol?.id!=='orb'?index:null).filter(index=>index!==null).sort(()=>Math.random()-.5).slice(0,copies);
+    const choices=shuffleForGame(board.map((symbol,index)=>symbol?.id!=='orb'?index:null).filter(index=>index!==null)).slice(0,copies);
     choices.forEach(pos=>board[pos]={...source,uid:crypto.randomUUID()});render();
     await showAwakeningPower('fuxi',choices);used.fuxi=true;status(`伏羲分裂神啟：3 個伏羲觸發，x${source.orb} 倍率球新增 ${choices.length} 顆。`);
   }
@@ -1077,7 +1081,7 @@ async function awakeningPowers(used){
      restored after every cascade for 2, 4, or 6 feature rounds. */
   if(!used.nuwa&&count('nuwa')>=3){
     const currentOrbs=groups().orb||[];if(!currentOrbs.length)return;
-    const pos=currentOrbs[Math.floor(Math.random()*currentOrbs.length)],symbol=board[pos],rounds=[2,4,6][Math.floor(Math.random()*3)];
+    const pos=currentOrbs[Math.floor(gameRandom()*currentOrbs.length)],symbol=board[pos],rounds=[2,4,6][Math.floor(gameRandom()*3)];
     if(!lockedOrbs.some(lock=>lock.position===pos))lockedOrbs.push({position:pos,symbol:{...symbol},rounds,created:spinId});
     render();await showAwakeningPower('nuwa',[pos]);used.nuwa=true;status(`女媧鎖定神啟：3 個女媧觸發，x${symbol.orb} 倍率球鎖定 ${rounds} 回合。`);
   }
@@ -1101,7 +1105,7 @@ function ensureDeityMultiplier(triggers){
   const deityIndexes=new Set(triggers.flatMap(trigger=>trigger.indexes));
   const candidates=board.map((symbol,index)=>symbol&&!deityIndexes.has(index)?index:null)
     .filter(index=>index!==null);
-  const target=candidates[Math.floor(Math.random()*candidates.length)];
+  const target=candidates[Math.floor(gameRandom()*candidates.length)];
   if(target===undefined)return false;
   board[target]=newOrbSymbol(triggers[0]?.kind);
   return true;
@@ -1112,12 +1116,12 @@ async function awakeningPowersV2(used,triggers=[]){
   const nuwaTrigger=triggers.find(trigger=>trigger.kind==='nuwa');
   const orbIndexes=groups().orb||[];
   if(fuxiTrigger&&orbIndexes.length){
-    const source=board[orbIndexes[Math.floor(Math.random()*orbIndexes.length)]];
+    const source=board[orbIndexes[Math.floor(gameRandom()*orbIndexes.length)]];
     /* Three public-style split tiers: each new ball inherits its source's
        multiplier and rarity. */
-    const requested=[2,4,6][Math.floor(Math.random()*3)];
-    const targets=board.map((symbol,index)=>symbol?.id!=='orb'?index:null)
-      .filter(index=>index!==null).sort(()=>Math.random()-.5).slice(0,requested);
+    const requested=[2,4,6][Math.floor(gameRandom()*3)];
+    const targets=shuffleForGame(board.map((symbol,index)=>symbol?.id!=='orb'?index:null)
+      .filter(index=>index!==null)).slice(0,requested);
     await showAwakeningPower('fuxi',targets,3500);
     const children=targets.map(index=>({index,symbol:splitChildOrb(source,'fuxi')}));
     children.forEach(({index,symbol})=>board[index]=symbol);
@@ -1129,7 +1133,7 @@ async function awakeningPowersV2(used,triggers=[]){
     /* Nüwa seals every multiplier already on the grid.  The frozen entries
        remain at their exact grid indexes for 4–5 future feature rounds and
        are treated as fixed gravity stops by buildGravityBoard(). */
-    const rounds=Math.random()<.5?4:5;
+    const rounds=gameRandom()<.5?4:5;
     currentOrbs.forEach(position=>{
       const existing=lockedOrbs.find(lock=>lock.position===position);
       if(existing){
@@ -1372,8 +1376,8 @@ function jackpot(allow){
   const win=bet*[0,0,20,50,150,500][Math.min(5,n)];roundWin+=win;credit(win);return{count:n,win};
 }
 function mysteryChest(allow){
-  if(!allow||Math.random()>=.004)return false;
-  const multiplier=[5,5,10,10,20,50][Math.floor(Math.random()*6)],win=bet*multiplier;
+  if(!allow||gameRandom()>=.004)return false;
+  const multiplier=[5,5,10,10,20,50][Math.floor(gameRandom()*6)],win=bet*multiplier;
   roundWin+=win;credit(win);return{multiplier,win};
 }
 /* Settled cascade stones are kept only until their own cascade is complete.
@@ -1507,7 +1511,7 @@ tickLocks();if(returnAfterSpin){returnAfterSpin=false;spinning=false;returnToBas
 }
 function buyFeature(){
   if(!walletReady||spinning||gameMode!=='base')return;const cost=bet*BUY;if(balance<cost){status('帳戶飛飛幣不足以購買免費遊戲。');return;}
-  debit(cost);freeSpins=START_FREE;featureSpinLimit=START_FREE;globalMultiplier=0;featureWin=0;autoPlay=true;const special=Math.random()<.15;enter(special?'bonus':'free');ui();showFeatureIntro(special?'bonus':'free');
+  debit(cost);freeSpins=START_FREE;featureSpinLimit=START_FREE;globalMultiplier=0;featureWin=0;autoPlay=true;const mode=serverFeatureMode||(gameRandom()<.15?'bonus':'free');serverFeatureMode=null;const special=mode==='bonus';enter(mode);ui();showFeatureIntro(mode);
 }
 function toggleAnte(){if(spinning||gameMode!=='base')return;ante=!ante;$('#ante').textContent=ante?'特別投注：開':'特別投注：關';ui();}
 /* Portfolio test entrance: start the standard 15-round Free Game without
