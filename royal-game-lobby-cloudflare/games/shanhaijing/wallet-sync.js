@@ -49,6 +49,7 @@ function applyServerRound(result, includeBoard = true, baseline = null) {
   spinId = Number(state.spinId || 0);
   if (gameMode !== state.mode) enter(state.mode);
   else gameMode = state.mode;
+  featureSpinRetryAvailable = false;
   if (includeBoard && Array.isArray(result.board) && result.board.length === COLS * ROWS) {
     board = result.board.map(symbol => symbol ? { ...symbol, uid: symbol.uid || crypto.randomUUID() } : null);
     render();
@@ -112,6 +113,7 @@ spin = async function (automatic = false) {
     applyServerRound(result, true, baseline);
     if (result.payout > 0) status(`本局伺服器派彩 ${money(result.payout)}，已存入共用錢包。`);
   } catch (error) {
+    if (gameMode !== 'base') featureSpinRetryAvailable = true;
     status(error.message || '伺服器結算失敗，請重試。');
   } finally {
     gameRng = null;
