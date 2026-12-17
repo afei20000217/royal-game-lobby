@@ -8,7 +8,7 @@
   <title>皇家遊戲大廳</title>
   <link rel="stylesheet" href="/page-loader.css" />
   <script src="/page-loader.js" defer></script>
-  <link rel="stylesheet" href="/styles.css?v=platform-dialog-20261217" />
+  <link rel="stylesheet" href="/styles.css?v=shop-five-slots-20261217" />
   <script src="/app.js?v=audio-stop-20261217" defer></script>
 </head>
 <body>
@@ -127,6 +127,7 @@
     <button class="dialog-close" type="button" data-close="shop-dialog" aria-label="關閉">×</button>
     <h2 id="shop-title">飛飛商城</h2>
     <p class="dialog-intro">挑選喜歡的收藏，購買後會放進你的包包。</p>
+    <div class="shop-grid" aria-label="商城商品">
     <article class="shop-item-card">
       <div class="shop-item-image-wrap"><img src="/game-art/niko.jpg" alt="尼可，一隻灰色虎斑貓" /></div>
       <div class="shop-item-info">
@@ -138,6 +139,23 @@
         <p id="shop-message" class="shop-message" aria-live="polite"></p>
       </div>
     </article>
+      <article class="shop-item-card shop-item-card-empty" aria-label="商品空位">
+        <div class="shop-item-image-wrap" aria-hidden="true"></div>
+        <div class="shop-item-info" aria-hidden="true"></div>
+      </article>
+      <article class="shop-item-card shop-item-card-empty" aria-label="商品空位">
+        <div class="shop-item-image-wrap" aria-hidden="true"></div>
+        <div class="shop-item-info" aria-hidden="true"></div>
+      </article>
+      <article class="shop-item-card shop-item-card-empty" aria-label="商品空位">
+        <div class="shop-item-image-wrap" aria-hidden="true"></div>
+        <div class="shop-item-info" aria-hidden="true"></div>
+      </article>
+      <article class="shop-item-card shop-item-card-empty" aria-label="商品空位">
+        <div class="shop-item-image-wrap" aria-hidden="true"></div>
+        <div class="shop-item-info" aria-hidden="true"></div>
+      </article>
+    </div>
   </dialog>
 
   <dialog id="mail-dialog" class="dialog mail-dialog" aria-labelledby="mail-title">
