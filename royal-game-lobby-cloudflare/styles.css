@@ -602,3 +602,5 @@ button, input { font: inherit; }
 .yingyuan-dialog-bar button{border:1px solid rgba(255,211,121,.45);border-radius:8px;padding:7px 12px;color:#ffe8bd;background:#29151b;cursor:pointer;}
 .yingyuan-dialog iframe{display:block;width:100%;height:calc(100% - 48px);flex:1;border:0;background:#090710;}
 @media(max-width:640px){.yingyuan-dialog{width:100vw;height:100svh;max-width:none;max-height:none;border:0;border-radius:0;}.yingyuan-dialog-bar{flex-basis:44px;}}
+
+/* 山海經與應援全開共用同一套平台視窗尺寸與返回列。 */
