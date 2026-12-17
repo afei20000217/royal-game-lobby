@@ -1162,13 +1162,20 @@ loadSession();
   const frame = document.getElementById("shanhaijing-frame");
   const closeButton = document.getElementById("close-shanhaijing-game");
   if (!openButton || !dialog || !frame || !closeButton) return;
+  frame.addEventListener("load", () => {
+    if (dialog.open) frame.contentWindow?.postMessage({ type: "ROYAL_GAME_RESUME" }, location.origin);
+  });
   openButton.addEventListener("click", () => {
     if (!currentUser) { authDialog.showModal(); return; }
     if (frame.src === "about:blank") frame.src = frame.dataset.src;
     dialog.showModal();
+    frame.contentWindow?.postMessage({ type: "ROYAL_GAME_RESUME" }, location.origin);
   });
   const close = () => dialog.close();
   closeButton.addEventListener("click", close);
   dialog.addEventListener("click", event => { if (event.target === dialog) close(); });
-  dialog.addEventListener("close", () => { void loadSession(); });
+  dialog.addEventListener("close", () => {
+    frame.contentWindow?.postMessage({ type: "ROYAL_GAME_PAUSE" }, location.origin);
+    void loadSession();
+  });
 })();
