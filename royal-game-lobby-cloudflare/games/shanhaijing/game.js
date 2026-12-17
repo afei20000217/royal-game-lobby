@@ -84,7 +84,7 @@ const WIN_TIERS=[
 function cents(value){return Math.round((Number(value)||0)*100)/100;}
 let gameRng=null,serverFeatureMode=null;
 function seededRandom(seed){let a=Number(seed)>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
-function gameRandom(){return gameRng?gameRng():gameRandom();}
+function gameRandom(){return gameRng?gameRng():Math.random();}
 function shuffleForGame(items){const values=items.slice();for(let i=values.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[values[i],values[j]]=[values[j],values[i]];}return values;}
 function loadWallet(){
   return {balance:0,totalStake:0,totalWon:0};
