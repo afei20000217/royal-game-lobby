@@ -35,9 +35,10 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const boardCells = [];
 const backgroundMusic = document.querySelector("#backgroundMusic");
 const winSound = document.querySelector("#winSound");
+let lobbyPaused = false;
 
 function startBackgroundMusic() {
-  if (!backgroundMusic || !backgroundMusic.paused) return;
+  if (lobbyPaused || !backgroundMusic || !backgroundMusic.paused) return;
   backgroundMusic.play().then(() => {
     document.removeEventListener("pointerdown", startBackgroundMusic);
     document.removeEventListener("keydown", startBackgroundMusic);
@@ -53,7 +54,7 @@ if (backgroundMusic) {
 }
 
 function playWinSound() {
-  if (!winSound) return;
+  if (lobbyPaused || !winSound) return;
   winSound.pause();
   winSound.currentTime = 0;
   winSound.volume = 1;
@@ -895,9 +896,16 @@ let lobbyPaused = false;
 async function waitWhilePaused() { while (lobbyPaused) await sleep(200); }
 window.addEventListener("message", event => {
   if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
-  if (event.data.type === "ROYAL_GAME_PAUSE") lobbyPaused = true;
+  if (event.data.type === "ROYAL_GAME_PAUSE") {
+    lobbyPaused = true;
+    backgroundMusic?.pause();
+    if (backgroundMusic) backgroundMusic.currentTime = 0;
+    winSound?.pause();
+    if (winSound) winSound.currentTime = 0;
+  }
   if (event.data.type === "ROYAL_GAME_RESUME") {
     lobbyPaused = false;
+    void startBackgroundMusic();
     if (!state.busy) { state.busy = true; void loadWalletState(); return; }
     if (state.freeSpins > 0 && !state.busy) void runGameSequence();
   }
