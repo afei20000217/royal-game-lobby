@@ -82,6 +82,7 @@ async function loadServerState() {
     autoPlay = state.mode !== 'base';
     walletReady = true;
     status('已載入帳戶飛飛幣與遊戲進度。');
+    if (state.mode !== 'base' && freeSpins > 0) setTimeout(() => spin(true), 350);
   } catch (error) {
     walletReady = false;
     status(error.message || '無法連線至遊戲伺服器，請返回大廳後重試。');
