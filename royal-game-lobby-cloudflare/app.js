@@ -1140,6 +1140,7 @@ loadSession();
     void loadSession();
   });
   openButton.addEventListener("click", () => {
+    if (!currentUser) { authDialog.showModal(); return; }
     if (frame.src === "about:blank") frame.src = frame.dataset.src;
     dialog.showModal();
     frame.contentWindow?.postMessage({ type: "ROYAL_GAME_RESUME" }, location.origin);
@@ -1162,6 +1163,7 @@ loadSession();
   const closeButton = document.getElementById("close-shanhaijing-game");
   if (!openButton || !dialog || !frame || !closeButton) return;
   openButton.addEventListener("click", () => {
+    if (!currentUser) { authDialog.showModal(); return; }
     if (frame.src === "about:blank") frame.src = frame.dataset.src;
     dialog.showModal();
   });
