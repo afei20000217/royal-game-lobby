@@ -1074,3 +1074,7 @@ body.sceneShift main{animation:sceneArrivalStill .82s ease-out!important}
   body[data-mode] .playHud .digitArt img[src$="digit-8.png"]{transform:translateY(5.6%) scale(1.11)!important}
   body[data-mode] .playHud .digitArt img[src$="digit-9.png"]{transform:translateY(18.5%) scale(1.37)!important}
 }
+
+/* Fill the platform game viewport when embedded in the Royal lobby. */
+@media (min-width:1200px) and (min-height:780px){body.is-embedded main{width:min(100vw,1006px)!important;max-width:1006px!important;transform:scale(1.3)!important;transform-origin:top center!important;margin:0 auto!important}}
+@media (max-width:1199px),(max-height:779px){body.is-embedded main{transform:none!important;width:min(100vw,1006px)!important;max-width:1006px!important;margin:0 auto!important}}
