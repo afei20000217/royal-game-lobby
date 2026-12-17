@@ -78,6 +78,8 @@ async function loadServerState() {
     lockedOrbs = Array.isArray(state.lockedOrbs) ? state.lockedOrbs : [];
     spinId = Number(state.spinId || 0);
     if (state.mode && state.mode !== gameMode) enter(state.mode);
+    featureSpinRetryAvailable = state.mode !== 'base';
+    autoPlay = state.mode !== 'base';
     walletReady = true;
     status('已載入帳戶飛飛幣與遊戲進度。');
   } catch (error) {
