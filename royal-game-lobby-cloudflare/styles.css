@@ -119,9 +119,9 @@ button, input { font: inherit; }
 .game-tile:nth-child(5) img{max-height:clamp(255px,40vh,400px)}
 .game-name{margin-top:8px;color:#fff0c7;font-size:16px;font-weight:500;letter-spacing:.12em}
 .game-status{margin-top:8px;padding:5px 14px;border:1px solid rgba(255,217,141,.38);border-radius:999px;color:rgba(255,235,197,.84);background:rgba(25,8,11,.76);font-size:11px;letter-spacing:.12em}
-.game-tile-link img{transition:transform .22s ease,filter .22s ease}
-.game-tile-link:hover img,.game-tile-link:focus-visible img{transform:translateY(-5px) scale(1.025);filter:drop-shadow(0 16px 30px rgba(255,190,78,.35))}
-.game-tile-link:hover .game-status,.game-tile-link:focus-visible .game-status{color:#31170e;border-color:rgba(255,217,141,.9);background:linear-gradient(135deg,#ffe5a0,#c68a38)}
+.game-tile-link img,.game-tile-button img{transition:transform .22s ease,filter .22s ease}
+.game-tile-link:hover img,.game-tile-link:focus-visible img,.game-tile-button:hover img,.game-tile-button:focus-visible img{transform:translateY(-5px) scale(1.025);filter:drop-shadow(0 16px 30px rgba(255,190,78,.35))}
+.game-tile-link:hover .game-status,.game-tile-link:focus-visible .game-status,.game-tile-button:hover .game-status,.game-tile-button:focus-visible .game-status{color:#31170e;border-color:rgba(255,217,141,.9);background:linear-gradient(135deg,#ffe5a0,#c68a38)}
 .game-carousel-arrow{z-index:2;flex:0 0 42px;width:42px;height:68px;display:grid;place-items:center;border:1px solid rgba(255,217,141,.5);border-radius:12px;color:#ffe6ad;background:rgba(24,8,12,.82);box-shadow:0 5px 18px #0007;cursor:pointer;transition:background .18s ease,opacity .18s ease,transform .18s ease}
 .game-carousel-arrow span{font:400 42px/1 Arial,sans-serif;margin-top:-5px}
 .game-carousel-arrow:hover:not(:disabled){background:rgba(169,112,43,.9);transform:scale(1.05)}
@@ -593,7 +593,7 @@ button, input { font: inherit; }
 
 /* 應援全開：大廳內嵌入口 */
 .game-tile-button{appearance:none;border:0;padding:0;color:inherit;background:transparent;box-shadow:none;font:inherit;text-align:center;cursor:pointer;}
-.game-tile-button:hover{filter:brightness(1.08);}
+
 .yingyuan-dialog{width:min(96vw,1440px);height:min(94svh,920px);max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid rgba(255,211,121,.6);border-radius:18px;background:#100a12;color:#fff3cf;}
 .yingyuan-dialog::backdrop{background:rgba(5,2,5,.86);backdrop-filter:blur(6px);}
 .yingyuan-dialog[open]{display:flex;flex-direction:column;}
