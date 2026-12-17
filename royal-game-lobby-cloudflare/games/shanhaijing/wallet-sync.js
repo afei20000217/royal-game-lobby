@@ -1,3 +1,4 @@
+if(window.self!==window.top)document.body.classList.add("is-embedded");
 const localSpin = spin;
 const localBuyFeature = buyFeature;
 let sharedDebitLock = false;
