@@ -8,8 +8,8 @@
   <title>皇家遊戲大廳</title>
   <link rel="stylesheet" href="/page-loader.css" />
   <script src="/page-loader.js" defer></script>
-  <link rel="stylesheet" href="/styles.css?v=shop-five-slots-20261217" />
-  <script src="/app.js?v=audio-stop-20261217" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=friends-20261218" />
+  <script src="/app.js?v=friends-20261218" defer></script>
 </head>
 <body>
   <section class="page-loader" data-page-loader data-page="lobby" hidden aria-hidden="true" aria-live="polite">
@@ -46,6 +46,7 @@
         </div>
         <button id="shop-button" class="top-button store-button" type="button">商城</button>
         <button id="bag-button" class="top-button store-button" type="button">包包 <span id="bag-count">0/100</span></button>
+        <button id="friends-button" class="top-button store-button" type="button">好友<span id="friend-pending-count" class="mail-unread" hidden>0</span></button>
         <button id="mail-button" class="top-button store-button" type="button">信箱<span id="mail-unread" class="mail-unread" hidden>0</span></button>
         <button id="admin-button" class="top-button store-button" type="button" hidden>管理後台</button>
         <button id="auth-button" class="top-button" type="button">登入</button>
@@ -155,6 +156,38 @@
         <div class="shop-item-image-wrap" aria-hidden="true"></div>
         <div class="shop-item-info" aria-hidden="true"></div>
       </article>
+    </div>
+  </dialog>
+
+  <dialog id="friends-dialog" class="dialog friends-dialog" aria-labelledby="friends-title">
+    <button class="dialog-close" type="button" data-close="friends-dialog" aria-label="關閉">×</button>
+    <h2 id="friends-title">好友</h2>
+    <p class="dialog-intro">搜尋玩家序號或名稱，送出好友邀請並與好友互傳訊息。</p>
+    <form id="friend-search-form" class="friend-search-form">
+      <label for="friend-search-input">玩家序號或名稱</label>
+      <div class="friend-search-row">
+        <input id="friend-search-input" name="query" maxlength="24" required placeholder="輸入玩家序號或名稱" />
+        <button class="gold-button" type="submit">搜尋</button>
+      </div>
+    </form>
+    <p id="friend-status" class="friend-status" role="status" aria-live="polite"></p>
+    <section class="friend-group">
+      <h3>搜尋結果</h3>
+      <div id="friend-search-results" class="friend-list"><p class="friend-list-empty">搜尋玩家序號或名稱以尋找好友。</p></div>
+    </section>
+    <div class="friend-columns">
+      <section class="friend-group">
+        <h3>好友列表</h3>
+        <div id="friend-list" class="friend-list"><p class="friend-list-empty">載入中…</p></div>
+      </section>
+      <section class="friend-group">
+        <h3>收到的邀請</h3>
+        <div id="friend-incoming" class="friend-list"><p class="friend-list-empty">載入中…</p></div>
+      </section>
+      <section class="friend-group">
+        <h3>已送出的邀請</h3>
+        <div id="friend-outgoing" class="friend-list"><p class="friend-list-empty">載入中…</p></div>
+      </section>
     </div>
   </dialog>
 
