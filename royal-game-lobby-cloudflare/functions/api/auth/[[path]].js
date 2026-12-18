@@ -15,6 +15,8 @@ export async function onRequest(context) {
   const path = Array.isArray(params.path) ? params.path.join("/") : (params.path || "");
   if (request.method === "GET" && path === "me") return json({ user: await sessionUser(request, env) });
   if (request.method === "GET" && path === "inventory") return inventory(request, env);
+  if (request.method === "GET" && path === "friends") return friendList(request, env);
+  if (request.method === "GET" && path === "friends/search") return searchFriendPlayers(request, env);
   if (request.method === "GET" && path === "mail/inbox") return mailbox(request, env, "inbox");
   if (request.method === "GET" && path === "mail/sent") return mailbox(request, env, "sent");
   if (request.method === "GET" && path === "admin/players") return adminPlayers(request, env);
@@ -28,11 +30,141 @@ export async function onRequest(context) {
   if (path === "profile") return profile(request, env);
   if (path === "credentials") return credentials(request, env);
   if (path === "purchase") return purchase(request, env);
+  if (path === "friends/request") return sendFriendRequest(request, env);
+  if (path === "friends/respond") return respondFriendRequest(request, env);
+  if (path === "friends/cancel") return cancelFriendRequest(request, env);
+  if (path === "friends/remove") return removeFriend(request, env);
   if (path === "mail/send") return sendMail(request, env);
   if (path === "mail/read") return readMail(request, env);
   if (path === "mail/broadcast") return broadcastMail(request, env);
   if (path === "admin/player/update") return adminUpdatePlayer(request, env);
   return json({ error: "找不到此服務。" }, 404);
+}
+
+async function friendList(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "請先登入後查看好友。" }, 401);
+  const result = await env.DB.prepare(`
+    SELECT f.id, f.requester_id, f.status, f.created_at,
+      CASE WHEN f.user_low = ? THEN u_high.nickname ELSE u_low.nickname END AS other_nickname,
+      CASE WHEN f.user_low = ? THEN p_high.number ELSE p_low.number END AS other_number
+    FROM player_friendships f
+    JOIN users u_low ON u_low.id = f.user_low
+    JOIN users u_high ON u_high.id = f.user_high
+    JOIN player_numbers p_low ON p_low.user_id = f.user_low
+    JOIN player_numbers p_high ON p_high.user_id = f.user_high
+    WHERE f.user_low = ? OR f.user_high = ?
+    ORDER BY f.updated_at DESC
+  `).bind(user.id, user.id, user.id, user.id).all();
+  const groups = { friends: [], incoming: [], outgoing: [] };
+  for (const row of result.results || []) {
+    const contact = {
+      id: row.id,
+      nickname: row.other_nickname || "玩家",
+      playerNumber: Number(row.other_number),
+      createdAt: Number(row.created_at)
+    };
+    if (row.status === "accepted") groups.friends.push(contact);
+    else if (row.status === "pending" && row.requester_id !== user.id) groups.incoming.push(contact);
+    else if (row.status === "pending") groups.outgoing.push(contact);
+  }
+  return json({ ...groups, incomingCount: groups.incoming.length });
+}
+
+async function searchFriendPlayers(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "請先登入後尋找好友。" }, 401);
+  if (await limited(env, "friend-search", user.username, 120, 3600)) return json({ error: "搜尋次數過多，請稍後再試。" }, 429);
+  const query = mailText(new URL(request.url).searchParams.get("q") || "", 24);
+  if (!query) return json({ error: "請輸入玩家序號或名稱。" }, 400);
+  const digits = /^\d{1,8}$/u.test(query);
+  let result;
+  if (digits) {
+    const normalized = query.replace(/^0+(?=\d)/u, "");
+    const exactNumber = Number(normalized);
+    result = await env.DB.prepare("SELECT p.number AS player_number, COALESCE(NULLIF(TRIM(u.nickname), ''), '玩家') AS nickname FROM player_numbers p JOIN users u ON u.id = p.user_id WHERE u.id <> ? AND CAST(p.number AS TEXT) LIKE ? ORDER BY CASE WHEN p.number = ? THEN 0 ELSE 1 END, p.number LIMIT 10")
+      .bind(user.id, `${normalized}%`, exactNumber).all();
+  } else {
+    result = await env.DB.prepare("SELECT p.number AS player_number, COALESCE(NULLIF(TRIM(u.nickname), ''), '玩家') AS nickname FROM users u JOIN player_numbers p ON p.user_id = u.id WHERE u.id <> ? AND instr(lower(COALESCE(u.nickname, '')), lower(?)) > 0 ORDER BY CASE WHEN u.nickname = ? COLLATE NOCASE THEN 0 ELSE 1 END, u.nickname COLLATE NOCASE LIMIT 10")
+      .bind(user.id, query, query).all();
+  }
+  const players = (result.results || []).map((row) => ({
+    nickname: row.nickname,
+    playerNumber: Number(row.player_number)
+  }));
+  return json({ players });
+}
+
+async function sendFriendRequest(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "請先登入後送出好友邀請。" }, 401);
+  const body = await readBody(request);
+  if (body.error) return json({ error: body.error }, 400);
+  const playerNumber = typeof body.playerNumber === "number" ? body.playerNumber : Number(body.playerNumber);
+  if (!Number.isSafeInteger(playerNumber) || playerNumber < 1 || playerNumber > 99999999) return json({ error: "玩家序號格式不正確。" }, 400);
+  if (await limited(env, "friend-request", user.username, 30, 3600)) return json({ error: "邀請次數過多，請稍後再試。" }, 429);
+  const target = await env.DB.prepare("SELECT u.id FROM player_numbers p JOIN users u ON u.id = p.user_id WHERE p.number = ?")
+    .bind(playerNumber).first();
+  if (!target) return json({ error: "找不到這個玩家序號。" }, 404);
+  if (target.id === user.id) return json({ error: "不能加自己為好友。" }, 400);
+  const [low, high] = user.id < target.id ? [user.id, target.id] : [target.id, user.id];
+  const existing = await env.DB.prepare("SELECT id, requester_id, status FROM player_friendships WHERE user_low = ? AND user_high = ?")
+    .bind(low, high).first();
+  if (existing?.status === "accepted") return json({ error: "你們已經是好友了。" }, 409);
+  if (existing?.status === "pending") return json({ error: existing.requester_id === user.id ? "好友邀請已送出，等待對方回覆。" : "這位玩家已向你送出邀請，請到收到的邀請中處理。" }, 409);
+  const now = Math.floor(Date.now() / 1000);
+  const id = crypto.randomUUID();
+  try {
+    if (existing?.status === "rejected") {
+      await env.DB.prepare("UPDATE player_friendships SET id = ?, requester_id = ?, status = 'pending', created_at = ?, updated_at = ? WHERE id = ?")
+        .bind(id, user.id, now, now, existing.id).run();
+    } else {
+      await env.DB.prepare("INSERT INTO player_friendships (id, user_low, user_high, requester_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', ?, ?)")
+        .bind(id, low, high, user.id, now, now).run();
+    }
+  } catch {
+    return json({ error: "邀請沒有送出，請重新整理好友列表後再試。" }, 409);
+  }
+  return json({ ok: true, id });
+}
+
+async function respondFriendRequest(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "請先登入後處理好友邀請。" }, 401);
+  const body = await readBody(request);
+  if (body.error) return json({ error: body.error }, 400);
+  if (typeof body.id !== "string" || !["accept", "reject"].includes(body.action)) return json({ error: "好友邀請資料不正確。" }, 400);
+  const existing = await env.DB.prepare("SELECT id FROM player_friendships WHERE id = ? AND status = 'pending' AND requester_id <> ? AND (user_low = ? OR user_high = ?)")
+    .bind(body.id, user.id, user.id, user.id).first();
+  if (!existing) return json({ error: "找不到這筆待處理的好友邀請。" }, 404);
+  const status = body.action === "accept" ? "accepted" : "rejected";
+  await env.DB.prepare("UPDATE player_friendships SET status = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+    .bind(status, Math.floor(Date.now() / 1000), body.id).run();
+  return json({ ok: true, status });
+}
+
+async function cancelFriendRequest(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "請先登入後取消好友邀請。" }, 401);
+  const body = await readBody(request);
+  if (body.error) return json({ error: body.error }, 400);
+  if (typeof body.id !== "string") return json({ error: "好友邀請資料不正確。" }, 400);
+  const result = await env.DB.prepare("DELETE FROM player_friendships WHERE id = ? AND status = 'pending' AND requester_id = ?")
+    .bind(body.id, user.id).run();
+  if (!Number(result.meta?.changes || 0)) return json({ error: "找不到這筆待取消的好友邀請。" }, 404);
+  return json({ ok: true });
+}
+
+async function removeFriend(request, env) {
+  const user = await sessionUser(request, env);
+  if (!user) return json({ error: "請先登入後管理好友。" }, 401);
+  const body = await readBody(request);
+  if (body.error) return json({ error: body.error }, 400);
+  if (typeof body.id !== "string") return json({ error: "好友資料不正確。" }, 400);
+  const result = await env.DB.prepare("DELETE FROM player_friendships WHERE id = ? AND status = 'accepted' AND (user_low = ? OR user_high = ?)")
+    .bind(body.id, user.id, user.id).run();
+  if (!Number(result.meta?.changes || 0)) return json({ error: "找不到這位好友。" }, 404);
+  return json({ ok: true });
 }
 
 async function mailbox(request, env, view) {

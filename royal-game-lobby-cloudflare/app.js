@@ -10,6 +10,16 @@ const bagDialog = document.querySelector("#bag-dialog");
 const shopButton = document.querySelector("#shop-button");
 const bagButton = document.querySelector("#bag-button");
 const mailButton = document.querySelector("#mail-button");
+const friendsButton = document.querySelector("#friends-button");
+const friendsDialog = document.querySelector("#friends-dialog");
+const friendPendingCount = document.querySelector("#friend-pending-count");
+const friendSearchForm = document.querySelector("#friend-search-form");
+const friendSearchInput = document.querySelector("#friend-search-input");
+const friendStatus = document.querySelector("#friend-status");
+const friendSearchResultsElement = document.querySelector("#friend-search-results");
+const friendListElement = document.querySelector("#friend-list");
+const friendIncomingElement = document.querySelector("#friend-incoming");
+const friendOutgoingElement = document.querySelector("#friend-outgoing");
 const adminButton = document.querySelector("#admin-button");
 const mailUnread = document.querySelector("#mail-unread");
 const mailDialog = document.querySelector("#mail-dialog");
@@ -82,6 +92,8 @@ let cropPointer = null;
 let inventoryItems = [];
 let activeMailView = "inbox";
 let activeMailItems = [];
+let friendSnapshot = { friends: [], incoming: [], outgoing: [] };
+let friendSearchResults = [];
 let adminPlayerPage = 1;
 let adminPlayerTotal = 0;
 let selectedAdminPlayerId = null;
@@ -156,6 +168,11 @@ function updateAccountUI() {
     memberCenterButton.hidden = true;
     adminButton.hidden = true;
     memberCenterDialog.close();
+    friendsDialog.close();
+    friendPendingCount.hidden = true;
+    friendPendingCount.textContent = "0";
+    friendSnapshot = { friends: [], incoming: [], outgoing: [] };
+    friendSearchResults = [];
     mailDialog.close();
     mailUnread.hidden = true;
     mailUnread.textContent = "0";
@@ -374,6 +391,188 @@ async function refreshMailBadge() {
   } catch { /* Keep the lobby usable when mailbox refresh is temporarily unavailable. */ }
 }
 
+
+function friendDisplayName(person) {
+  return person.nickname || `玩家 ${person.playerNumber}`;
+}
+
+function friendRelation(person) {
+  const number = Number(person.playerNumber);
+  if (friendSnapshot.friends.some(item => Number(item.playerNumber) === number)) return "friend";
+  if (friendSnapshot.incoming.some(item => Number(item.playerNumber) === number)) return "incoming";
+  if (friendSnapshot.outgoing.some(item => Number(item.playerNumber) === number)) return "outgoing";
+  return "";
+}
+
+function friendActionButton(label, action, variant = "") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `friend-action${variant ? ` ${variant}` : ""}`;
+  button.textContent = label;
+  button.addEventListener("click", action);
+  return button;
+}
+
+function friendRow(person, group) {
+  const row = document.createElement("article");
+  row.className = "friend-row";
+  const info = document.createElement("div");
+  info.className = "friend-row-info";
+  const name = document.createElement("strong");
+  name.textContent = friendDisplayName(person);
+  const number = document.createElement("span");
+  number.textContent = `玩家序號 ${person.playerNumber}`;
+  info.append(name, number);
+  const actions = document.createElement("div");
+  actions.className = "friend-row-actions";
+  if (group === "search") {
+    const relation = friendRelation(person);
+    if (relation === "friend") actions.append(friendActionButton("已是好友", () => {}, "muted"));
+    else if (relation === "incoming") actions.append(friendActionButton("查看邀請", () => friendIncomingElement.scrollIntoView({ behavior: "smooth", block: "center" }), "muted"));
+    else if (relation === "outgoing") actions.append(friendActionButton("等待回覆", () => {}, "muted"));
+    else actions.append(friendActionButton("加好友", () => sendFriendInvite(person), "primary"));
+  } else if (group === "friends") {
+    actions.append(friendActionButton("傳訊息", () => messageFriend(person), "primary"));
+    actions.append(friendActionButton("移除", () => removeFriendRequest(person), "quiet"));
+  } else if (group === "incoming") {
+    actions.append(friendActionButton("同意", () => answerFriendInvite(person, "accept"), "primary"));
+    actions.append(friendActionButton("拒絕", () => answerFriendInvite(person, "reject"), "quiet"));
+  } else if (group === "outgoing") {
+    actions.append(friendActionButton("取消邀請", () => cancelFriendInvite(person), "quiet"));
+  }
+  row.append(info, actions);
+  return row;
+}
+
+function renderFriendRows(element, people, emptyText, group) {
+  element.replaceChildren();
+  if (!people.length) {
+    const empty = document.createElement("p");
+    empty.className = "friend-list-empty";
+    empty.textContent = emptyText;
+    element.append(empty);
+    return;
+  }
+  for (const person of people) element.append(friendRow(person, group));
+}
+
+function renderFriendLists() {
+  renderFriendRows(friendListElement, friendSnapshot.friends, "目前還沒有好友。", "friends");
+  renderFriendRows(friendIncomingElement, friendSnapshot.incoming, "目前沒有收到邀請。", "incoming");
+  renderFriendRows(friendOutgoingElement, friendSnapshot.outgoing, "目前沒有送出的邀請。", "outgoing");
+  renderFriendRows(friendSearchResultsElement, friendSearchResults, "搜尋玩家序號或名稱以尋找好友。", "search");
+  const pending = friendSnapshot.incoming.length;
+  friendPendingCount.textContent = String(pending);
+  friendPendingCount.hidden = pending === 0;
+}
+
+async function refreshFriends() {
+  if (!currentUser) return;
+  const result = await api("/api/auth/friends");
+  friendSnapshot = {
+    friends: Array.isArray(result.friends) ? result.friends : [],
+    incoming: Array.isArray(result.incoming) ? result.incoming : [],
+    outgoing: Array.isArray(result.outgoing) ? result.outgoing : []
+  };
+  renderFriendLists();
+  return result;
+}
+
+async function openFriends() {
+  if (!currentUser) {
+    openAuth("login");
+    return;
+  }
+  friendSearchResults = [];
+  showMessage(friendStatus, "");
+  renderFriendLists();
+  friendsDialog.showModal();
+  try {
+    await refreshFriends();
+  } catch (error) {
+    showMessage(friendStatus, error.message, true);
+    renderFriendRows(friendListElement, [], "無法載入好友列表。", "friends");
+    renderFriendRows(friendIncomingElement, [], "無法載入邀請。", "incoming");
+    renderFriendRows(friendOutgoingElement, [], "無法載入邀請。", "outgoing");
+  }
+}
+
+async function searchFriends(event) {
+  event.preventDefault();
+  if (!currentUser) {
+    openAuth("login");
+    return;
+  }
+  const query = friendSearchInput.value.trim();
+  if (!query) {
+    showMessage(friendStatus, "請輸入玩家序號或名稱。", true);
+    return;
+  }
+  showMessage(friendStatus, "搜尋中…");
+  renderFriendRows(friendSearchResultsElement, [], "正在搜尋…", "search");
+  try {
+    const result = await api(`/api/auth/friends/search?q=${encodeURIComponent(query)}`);
+    friendSearchResults = Array.isArray(result.players) ? result.players : [];
+    showMessage(friendStatus, friendSearchResults.length ? `找到 ${friendSearchResults.length} 位玩家。` : "沒有找到符合的玩家。");
+    renderFriendLists();
+  } catch (error) {
+    friendSearchResults = [];
+    renderFriendLists();
+    showMessage(friendStatus, error.message, true);
+  }
+}
+
+async function sendFriendInvite(person) {
+  try {
+    await api("/api/auth/friends/request", { method: "POST", body: { playerNumber: Number(person.playerNumber) } });
+    showMessage(friendStatus, `已向 ${friendDisplayName(person)} 送出好友邀請。`);
+    await refreshFriends();
+    renderFriendLists();
+  } catch (error) {
+    showMessage(friendStatus, error.message, true);
+    await refreshFriends().catch(() => {});
+    renderFriendLists();
+  }
+}
+
+async function answerFriendInvite(person, action) {
+  try {
+    await api("/api/auth/friends/respond", { method: "POST", body: { id: person.id, action } });
+    showMessage(friendStatus, action === "accept" ? `已和 ${friendDisplayName(person)} 成為好友。` : `已拒絕 ${friendDisplayName(person)} 的邀請。`);
+    await refreshFriends();
+  } catch (error) {
+    showMessage(friendStatus, error.message, true);
+  }
+}
+
+async function cancelFriendInvite(person) {
+  try {
+    await api("/api/auth/friends/cancel", { method: "POST", body: { id: person.id } });
+    showMessage(friendStatus, "已取消好友邀請。");
+    await refreshFriends();
+  } catch (error) {
+    showMessage(friendStatus, error.message, true);
+  }
+}
+
+async function removeFriendRequest(person) {
+  try {
+    await api("/api/auth/friends/remove", { method: "POST", body: { id: person.id } });
+    showMessage(friendStatus, `已移除 ${friendDisplayName(person)}。`);
+    await refreshFriends();
+  } catch (error) {
+    showMessage(friendStatus, error.message, true);
+  }
+}
+
+async function messageFriend(person) {
+  friendsDialog.close();
+  mailDialog.showModal();
+  await loadMail("compose");
+  mailComposeForm.elements.recipient.value = friendDisplayName(person);
+  mailComposeForm.elements.subject.focus();
+}
+
 function populateAdminBirthdaySelects() {
   const form = adminPlayerForm;
   if (form.elements.region.options.length === 1) regions.forEach((region) => form.elements.region.add(option(region)));
@@ -561,6 +760,7 @@ async function loadSession() {
     if (currentUser) {
       refreshInventory().catch(() => {});
       refreshMailBadge().catch(() => {});
+      refreshFriends().catch(() => {});
     }
     if (currentUser && !currentUser.nickname) openNicknameDialog();
   } catch {
@@ -590,6 +790,8 @@ document.querySelectorAll("[data-close]").forEach((button) => {
 shopButton.addEventListener("click", openShop);
 bagButton.addEventListener("click", openBag);
 mailButton.addEventListener("click", openMail);
+friendsButton.addEventListener("click", openFriends);
+friendSearchForm.addEventListener("submit", searchFriends);
 adminButton.addEventListener("click", openAdmin);
 document.querySelectorAll("[data-mail-view]").forEach((button) => button.addEventListener("click", () => {
   loadMail(button.dataset.mailView);

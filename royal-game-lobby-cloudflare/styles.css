@@ -101,6 +101,7 @@ button, input { font: inherit; }
 @media (max-width: 900px) {
   .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@media (max-width: 900px) { .friend-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .lobby { background-position: 50% center; } .topbar { align-items: flex-start; padding: 19px 16px; } .wordmark { margin-top: 8px; font-size: 12px; } .account-area { gap: 8px; } .user-label { display: none; } .top-button { min-width: 76px; padding: 9px 14px; font-size: 13px; } .dialog { padding: 28px 23px; } }
 @media (max-width: 640px) { .topbar-start { gap: 10px; } .player-widget { width: 190px; gap: 8px; padding: 7px 8px; border-radius: 10px; } .player-photo-frame { width: 43px; height: 43px; padding: 3px; } .player-widget-title { font-size: 9px; } .player-widget-info strong { font-size: 13px; } .player-exp-label { font-size: 8px; } }
 @media (max-width: 420px) { .topbar { padding-right: 12px; padding-left: 12px; } .topbar-start { gap: 7px; } .wordmark { font-size: 11px; letter-spacing: .04em; } .wordmark span { margin-right: 3px; font-size: 18px; } .player-widget { width: 168px; gap: 6px; padding: 6px; } .player-photo-frame { width: 38px; height: 38px; } .player-widget-title { font-size: 8px; } .player-level { padding: 1px 4px; font-size: 8px; } .player-widget-info strong { font-size: 12px; } .player-exp-label { font-size: 7px; } .account-area { margin-left: 5px; } .top-button { min-width: 62px; padding: 8px 9px; font-size: 11px; } }
@@ -172,6 +173,29 @@ button, input { font: inherit; }
 #bag-count { margin-left: 3px; color: #ffe0a0; font: 10px Arial, sans-serif; letter-spacing: 0; }
 .mail-unread { display: inline-grid; min-width: 17px; height: 17px; margin-left: 5px; padding: 0 4px; place-items: center; border-radius: 999px; color: #35180c; background: #f4cc78; font: 10px Arial, sans-serif; letter-spacing: 0; }
 .mail-unread[hidden] { display: none; }
+.friends-dialog { width: min(94vw, 960px); max-width: 960px; max-height: min(90svh, 820px); overflow-y: auto; }
+.friend-search-form { display: grid; gap: 8px; margin-top: 18px; }
+.friend-search-form label { color: #f5dfb6; font-size: 12px; letter-spacing: .06em; }
+.friend-search-row { display: flex; gap: 9px; }
+.friend-search-row input { flex: 1; min-width: 0; padding: 11px 12px; border: 1px solid rgba(241,197,127,.28); border-radius: 9px; outline: none; color: #fff7e5; background: rgba(6,4,6,.55); font: 14px Arial, "Noto Sans TC", sans-serif; }
+.friend-search-row input:focus { border-color: #e8be6d; box-shadow: 0 0 0 3px rgba(232,190,109,.13); }
+.friend-search-row .gold-button { flex: 0 0 auto; margin: 0; padding: 10px 18px; }
+.friend-status { min-height: 18px; margin: 8px 0; color: #f3d092; text-align: center; font-size: 12px; }
+.friend-status.error { color: #ffaaa1; }
+.friend-group { min-width: 0; margin-top: 14px; padding: 14px; border: 1px solid rgba(239,190,105,.2); border-radius: 13px; background: rgba(0,0,0,.14); }
+.friend-group h3 { margin: 0 0 10px; color: #f4d394; font-size: 14px; font-weight: 500; letter-spacing: .1em; }
+.friend-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.friend-list { display: grid; align-content: start; gap: 7px; max-height: 240px; overflow-y: auto; }
+.friend-list-empty { margin: 0; padding: 10px 4px; color: rgba(235,211,177,.58); text-align: center; font-size: 12px; line-height: 1.7; }
+.friend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 10px; border: 1px solid rgba(239,190,105,.16); border-radius: 10px; background: rgba(25,10,12,.42); }
+.friend-row-info { display: grid; gap: 4px; min-width: 0; }
+.friend-row-info strong { overflow: hidden; color: #fff0c7; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.friend-row-info span { color: rgba(235,211,177,.65); font: 10px Arial, "Noto Sans TC", sans-serif; }
+.friend-row-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.friend-action { padding: 6px 9px; border: 1px solid rgba(239,190,105,.3); border-radius: 7px; color: #f5d89f; background: rgba(0,0,0,.22); font-size: 10px; cursor: pointer; }
+.friend-action.primary { color: #321a0e; border-color: #f4d28a; background: linear-gradient(135deg, #ffe5a0, #c18a3c); }
+.friend-action.muted { color: rgba(245,216,159,.55); cursor: default; }
+.friend-action.quiet:hover { color: #fff0c7; border-color: rgba(239,190,105,.65); }
 .mail-dialog { width: min(94vw, 860px); max-width: 860px; max-height: min(90svh, 780px); overflow-y: auto; }
 .mail-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 12px; }
 .mail-tabs button { padding: 8px 14px; border: 1px solid rgba(239,190,105,.32); border-radius: 999px; color: #e8d0a6; background: rgba(0,0,0,.2); font-size: 12px; cursor: pointer; }
@@ -276,6 +300,7 @@ button, input { font: inherit; }
   .account-area { gap: 6px; }
   .store-button { padding: 8px 7px; font-size: 10px; }
   #bag-count { font-size: 9px; }
+  .friend-columns { grid-template-columns: 1fr; }
   .mail-dialog { padding-right: 18px; padding-left: 18px; }
   .mail-tabs { gap: 5px; }
   .mail-tabs button { padding: 7px 10px; font-size: 11px; }
