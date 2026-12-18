@@ -892,7 +892,7 @@ async function startCharacterAnimation(character, index) {
 document.querySelectorAll(".background-character").forEach(startCharacterAnimation);
 WIN_TIERS.forEach(tier => { const image = new Image(); image.src = tier.asset; });
 
-let lobbyPaused = false;
+
 async function waitWhilePaused() { while (lobbyPaused) await sleep(200); }
 window.addEventListener("message", event => {
   if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
