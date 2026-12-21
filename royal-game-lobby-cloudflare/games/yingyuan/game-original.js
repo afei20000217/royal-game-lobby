@@ -661,7 +661,18 @@ function forceFreeGame() {
 async function playRound() {
   const pendingKey = "royal-yingyuan-pending-spin";
   let pending = null;
-  try { pending = JSON.parse(sessionStorage.getItem(pendingKey) || "null"); } catch {}
+  let pendingRaw = null;
+  try {
+    pendingRaw = sessionStorage.getItem(pendingKey);
+    if (pendingRaw !== null) pending = JSON.parse(pendingRaw);
+  } catch {
+    els.message.textContent = "未完成的旋轉資料無法讀取，為避免重複扣款，請勿重新旋轉並聯絡管理員。";
+    return false;
+  }
+  if (pendingRaw !== null && (!pending || typeof pending !== "object" || Array.isArray(pending))) {
+    els.message.textContent = "未完成的旋轉資料格式異常，為避免重複扣款，請勿重新旋轉並聯絡管理員。";
+    return false;
+  }
   const wasFree = pending?.mode === "free" ? true : pending?.mode === "base" ? false : state.freeSpins > 0;
   state.inFreeRound = wasFree;
   if (!state.walletReady) {
