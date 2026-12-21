@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
   if (!token) return json({ error: "請先登入，才能使用飛飛幣遊玩。" }, 401);
   const user = await env.DB.prepare(
     "SELECT u.id, u.fly_coins FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
-  ).bind(await sha256(decodeURIComponent(token)), Math.floor(Date.now() / 1000)).first();
+  ).bind(await sha256(decodeCookieToken(token)), Math.floor(Date.now() / 1000)).first();
   if (!user) return json({ error: "登入已逾時，請返回大廳重新登入。" }, 401);
 
   let body;
