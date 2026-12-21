@@ -50,28 +50,31 @@ export async function onRequestPost({ request, env }) {
   }
 
   const now = Math.floor(Date.now() / 1000);
+  // A per-attempt lease token prevents simultaneous retries with the same
+  // round requestId from both treating the existing lock as their own.
+  const lockToken = crypto.randomUUID();
   try {
     await env.DB.prepare(
       "INSERT INTO yingyuan_spin_locks (user_id, request_id, expires_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET request_id = excluded.request_id, expires_at = excluded.expires_at WHERE yingyuan_spin_locks.expires_at <= ?"
-    ).bind(user.id, requestId, now + 120, now).run();
+    ).bind(user.id, lockToken, now + 120, now).run();
   } catch {
     return json({ error: "目前無法鎖定遊戲回合，請稍後重試。" }, 503);
   }
   const lock = await env.DB.prepare("SELECT request_id FROM yingyuan_spin_locks WHERE user_id = ?").bind(user.id).first();
-  if (!lock || lock.request_id !== requestId) {
-    return json({ error: "上一局仍在結算中，請稍後再旋轉。" }, 409);
+  if (!lock || lock.request_id !== lockToken) {
+    return json({ error: "上一局仍在結算中，請稍後重試同一局。" }, 409);
   }
 
   const current = await env.DB.prepare("SELECT state_json FROM yingyuan_game_state WHERE user_id = ?").bind(user.id).first();
   let state = DEFAULT_STATE;
   if (current?.state_json) {
-    try { state = JSON.parse(current.state_json); } catch { await releaseLock(env, user.id, requestId); return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
+    try { state = JSON.parse(current.state_json); } catch { await releaseLock(env, user.id, lockToken); return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
   }
 
   const roundBet = state.mode === "free" ? Number(state.baseBet || 0) : bet;
   let result;
   try { result = playYingyuanSpin(state, roundBet); }
-  catch { await releaseLock(env, user.id, requestId); return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
+  catch { await releaseLock(env, user.id, lockToken); return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
 
   const createdAt = Math.floor(Date.now() / 1000);
   const response = {
@@ -111,7 +114,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.batch(statements);
   } catch (error) {
     const message = String(error?.message || error);
-    await env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId).run().catch(() => {});
+    await env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, lockToken).run().catch(() => {});
     if (message.includes("INSUFFICIENT_FLY_COINS")) return json({ error: "飛飛幣不足，請降低下注金額。" }, 409);
     return json({ error: "本局尚未完成入帳，請稍後重試；系統不會重複扣款。" }, 503);
   }
