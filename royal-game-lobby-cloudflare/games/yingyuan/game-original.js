@@ -672,7 +672,7 @@ async function playRound() {
     const pendingBetIndex = BETS.indexOf(Number(pending.bet));
     if (typeof pending.requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(pending.requestId) || pendingBetIndex < 0) {
       els.message.textContent = "偵測到未完成的旋轉資料異常，為避免重複扣款，請重新載入遊戲並聯絡管理員。";
-      return;
+      return false;
     }
     state.betIndex = pendingBetIndex;
     updateUI();
