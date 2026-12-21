@@ -96,7 +96,7 @@ export function playYingyuanSpin(inputState, bet) {
   const initialGrid = clone(g);
   let multiplier = wasFree ? s.freeMultiplier : 1;
   if (wasFree) {
-    if (chance(.2)) { const cells = placeWilds(g, 2, 5); event(events, steps, "captain", `魅力隊長送上 ${cells.length} 個 Wild！`, g); }
+    if (chance(.2)) { const count = weightedAmount([[2,.5],[3,.3],[4,.15],[5,.05]]); const cells = placeWilds(g, count, count); event(events, steps, "captain", `魅力隊長送上 ${cells.length} 個 Wild！`, g); }
     if (chance(.2)) {
       const placements = [];
       for (let x = 0; x < 3; x++) { const ys = [0,1,2,3].filter(y => !["scatter","wild"].includes(g[x][y])); if (ys.length) placements.push([x, ys[int(ys.length)]]); }
