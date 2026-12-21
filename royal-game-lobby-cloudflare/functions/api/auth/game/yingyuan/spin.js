@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   if (!token) return json({ error: "請先登入，才能使用飛飛幣遊玩。" }, 401);
   const user = await env.DB.prepare(
     "SELECT u.id, u.fly_coins FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
-  ).bind(await sha256(decodeURIComponent(token)), Math.floor(Date.now() / 1000)).first();
+  ).bind(await sha256(decodeCookieToken(token)), Math.floor(Date.now() / 1000)).first();
   if (!user) return json({ error: "登入已逾時，請返回大廳重新登入。" }, 401);
   const saved = await env.DB.prepare(
     "SELECT state_json FROM yingyuan_game_state WHERE user_id = ?"
@@ -146,6 +146,9 @@ async function releaseLock(env, userId, requestId) {
 function sameOrigin(request) {
   const origin = request.headers.get("Origin");
   return Boolean(origin && origin === new URL(request.url).origin && request.headers.get("Sec-Fetch-Site") !== "cross-site");
+}
+function decodeCookieToken(value) {
+  try { return decodeURIComponent(value); } catch { return ""; }
 }
 function cookieValue(request, name) {
   for (const part of (request.headers.get("Cookie") || "").split(";")) {
