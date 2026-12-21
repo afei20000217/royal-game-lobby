@@ -110,7 +110,7 @@ export async function onRequestPost({ request, env }) {
     statements.push(env.DB.prepare(
       "INSERT INTO yingyuan_game_state (user_id, state_json, updated_at) SELECT ?, json_extract(response_json, '$.state'), ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? ON CONFLICT(user_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at"
     ).bind(user.id, createdAt, user.id, requestId));
-    statements.push(env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId));
+    statements.push(env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, lockToken));
     await env.DB.batch(statements);
   } catch (error) {
     const message = String(error?.message || error);
