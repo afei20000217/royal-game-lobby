@@ -673,15 +673,29 @@ async function playRound() {
   const pendingKey = "royal-yingyuan-pending-spin";
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem(pendingKey) || "null"); } catch {}
-  if (!pending || pending.bet !== bet) pending = { requestId: crypto.randomUUID(), bet };
-  sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+  if (pending) {
+    const pendingBetIndex = BETS.indexOf(Number(pending.bet));
+    if (typeof pending.requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(pending.requestId) || pendingBetIndex < 0) {
+      els.message.textContent = "偵測到未完成的旋轉資料異常，為避免重複扣款，請重新載入遊戲並聯絡管理員。";
+      return;
+    }
+    state.betIndex = pendingBetIndex;
+    updateUI();
+  } else {
+    pending = { requestId: crypto.randomUUID(), bet };
+    try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); }
+    catch {
+      els.message.textContent = "無法安全保存本局識別資料，請重新載入遊戲後再試。";
+      return;
+    }
+  }
   let response, result;
   try {
     response = await fetch("/api/auth/game/yingyuan/spin", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(pending) });
     result = await response.json();
     if (!response.ok) throw new Error(result.error || "旋轉失敗，請稍後再試。");
   } catch (error) {
-    els.message.textContent = error.message || "連線中斷，請重試同一局。";
+    els.message.textContent = `${error.message || "連線中斷，請重試同一局。"}（已保留本局資料；請勿更改下注或另開新局）`;
     return;
   }
   sessionStorage.removeItem(pendingKey);
