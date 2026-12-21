@@ -42,15 +42,18 @@ export async function onRequestPost({ request, env }) {
 
   // A completed request is always replayed from its stored server result.
   const prior = await env.DB.prepare(
-    "SELECT response_json FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ?"
+    "SELECT bet, response_json FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ?"
   ).bind(user.id, requestId).first();
-  if (prior) return await responseForRound(env, user.id, requestId, prior.response_json);
+  if (prior) {
+    if (Number(prior.bet) !== bet) return json({ error: "本局識別碼已使用於不同下注，請重新旋轉。" }, 409);
+    return await responseForRound(env, user.id, requestId, prior.response_json);
+  }
 
   const now = Math.floor(Date.now() / 1000);
   try {
     await env.DB.prepare(
       "INSERT INTO yingyuan_spin_locks (user_id, request_id, expires_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET request_id = excluded.request_id, expires_at = excluded.expires_at WHERE yingyuan_spin_locks.expires_at <= ?"
-    ).bind(user.id, requestId, now + 30, now).run();
+    ).bind(user.id, requestId, now + 120, now).run();
   } catch {
     return json({ error: "目前無法鎖定遊戲回合，請稍後重試。" }, 503);
   }
