@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "旋轉資料格式錯誤。" }, 400); }
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
   const bet = Number(body.bet);
-  if (!/^[0-9a-f-]{36}$/i.test(requestId) || !Number.isSafeInteger(bet) || bet < 100 || bet > 1000 || bet % 100 !== 0) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || !Number.isSafeInteger(bet) || bet < 100 || bet > 1000 || bet % 100 !== 0) {
     return json({ error: "下注資料無效。" }, 400);
   }
 
