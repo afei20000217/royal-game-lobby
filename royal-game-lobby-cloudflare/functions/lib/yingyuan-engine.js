@@ -34,7 +34,7 @@ const board = (noScatter = false) => Array.from({ length: 5 }, (_, x) => Array.f
 const countScatters = g => g.flat().filter(id => id === "scatter").length;
 function placeWilds(g, min, max, firstReels = false) {
   const count = min + int(max - min + 1), cells = [];
-  for (let x = firstReels ? 0 : 1; x < (firstReels ? 3 : 4); x++) for (let y = 0; y < 4; y++) if (g[x][y] !== "wild") cells.push([x, y]);
+  for (let x = 0; x < 5; x++) for (let y = 0; y < 4; y++) if (g[x][y] !== "wild") cells.push([x, y]);
   for (let i = cells.length - 1; i > 0; i--) { const j = int(i + 1); [cells[i], cells[j]] = [cells[j], cells[i]]; }
   const chosen = cells.slice(0, count);
   for (const [x, y] of chosen) g[x][y] = "wild";
@@ -96,7 +96,7 @@ export function playYingyuanSpin(inputState, bet) {
   const initialGrid = clone(g);
   let multiplier = wasFree ? s.freeMultiplier : 1;
   if (wasFree) {
-    if (chance(.2)) { const cells = placeWilds(g, 2, 5); event(events, steps, "captain", `魅力隊長送上 ${cells.length} 個 Wild！`, g); }
+    if (chance(.2)) { const count = weightedAmount([[2,.5],[3,.3],[4,.15],[5,.05]]); const cells = placeWilds(g, count, count); event(events, steps, "captain", `魅力隊長送上 ${cells.length} 個 Wild！`, g); }
     if (chance(.2)) {
       const placements = [];
       for (let x = 0; x < 3; x++) { const ys = [0,1,2,3].filter(y => !["scatter","wild"].includes(g[x][y])); if (ys.length) placements.push([x, ys[int(ys.length)]]); }

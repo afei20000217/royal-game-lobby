@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   if (!token) return json({ error: "請先登入，才能使用飛飛幣遊玩。" }, 401);
   const user = await env.DB.prepare(
     "SELECT u.id, u.fly_coins FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
-  ).bind(await sha256(decodeURIComponent(token)), Math.floor(Date.now() / 1000)).first();
+  ).bind(await sha256(decodeCookieToken(token)), Math.floor(Date.now() / 1000)).first();
   if (!user) return json({ error: "登入已逾時，請返回大廳重新登入。" }, 401);
   const saved = await env.DB.prepare(
     "SELECT state_json FROM yingyuan_game_state WHERE user_id = ?"
@@ -29,46 +29,52 @@ export async function onRequestPost({ request, env }) {
   if (!token) return json({ error: "請先登入，才能使用飛飛幣遊玩。" }, 401);
   const user = await env.DB.prepare(
     "SELECT u.id, u.fly_coins FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
-  ).bind(await sha256(decodeURIComponent(token)), Math.floor(Date.now() / 1000)).first();
+  ).bind(await sha256(decodeCookieToken(token)), Math.floor(Date.now() / 1000)).first();
   if (!user) return json({ error: "登入已逾時，請返回大廳重新登入。" }, 401);
 
   let body;
   try { body = await request.json(); } catch { return json({ error: "旋轉資料格式錯誤。" }, 400); }
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
   const bet = Number(body.bet);
-  if (!/^[0-9a-f-]{36}$/i.test(requestId) || !Number.isSafeInteger(bet) || bet < 100 || bet > 1000 || bet % 100 !== 0) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || !Number.isSafeInteger(bet) || bet < 100 || bet > 1000 || bet % 100 !== 0) {
     return json({ error: "下注資料無效。" }, 400);
   }
 
   // A completed request is always replayed from its stored server result.
   const prior = await env.DB.prepare(
-    "SELECT response_json FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ?"
+    "SELECT bet, response_json FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ?"
   ).bind(user.id, requestId).first();
-  if (prior) return await responseForRound(env, user.id, requestId, prior.response_json);
+  if (prior) {
+    if (Number(prior.bet) !== bet) return json({ error: "本局識別碼已使用於不同下注，請重新旋轉。" }, 409);
+    return await responseForRound(env, user.id, requestId, prior.response_json);
+  }
 
   const now = Math.floor(Date.now() / 1000);
+  // A per-attempt lease token prevents simultaneous retries with the same
+  // round requestId from both treating the existing lock as their own.
+  const lockToken = crypto.randomUUID();
   try {
     await env.DB.prepare(
       "INSERT INTO yingyuan_spin_locks (user_id, request_id, expires_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET request_id = excluded.request_id, expires_at = excluded.expires_at WHERE yingyuan_spin_locks.expires_at <= ?"
-    ).bind(user.id, requestId, now + 30, now).run();
+    ).bind(user.id, lockToken, now + 120, now).run();
   } catch {
     return json({ error: "目前無法鎖定遊戲回合，請稍後重試。" }, 503);
   }
   const lock = await env.DB.prepare("SELECT request_id FROM yingyuan_spin_locks WHERE user_id = ?").bind(user.id).first();
-  if (!lock || lock.request_id !== requestId) {
-    return json({ error: "上一局仍在結算中，請稍後再旋轉。" }, 409);
+  if (!lock || lock.request_id !== lockToken) {
+    return json({ error: "上一局仍在結算中，請稍後重試同一局。" }, 409);
   }
 
   const current = await env.DB.prepare("SELECT state_json FROM yingyuan_game_state WHERE user_id = ?").bind(user.id).first();
   let state = DEFAULT_STATE;
   if (current?.state_json) {
-    try { state = JSON.parse(current.state_json); } catch { await releaseLock(env, user.id, requestId); return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
+    try { state = JSON.parse(current.state_json); } catch { await releaseLock(env, user.id, lockToken); return json({ error: "遊戲狀態異常，請聯絡管理員。" }, 500); }
   }
 
   const roundBet = state.mode === "free" ? Number(state.baseBet || 0) : bet;
   let result;
   try { result = playYingyuanSpin(state, roundBet); }
-  catch { await releaseLock(env, user.id, requestId); return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
+  catch { await releaseLock(env, user.id, lockToken); return json({ error: "遊戲計算失敗，未執行扣款。" }, 500); }
 
   const createdAt = Math.floor(Date.now() / 1000);
   const response = {
@@ -104,11 +110,11 @@ export async function onRequestPost({ request, env }) {
     statements.push(env.DB.prepare(
       "INSERT INTO yingyuan_game_state (user_id, state_json, updated_at) SELECT ?, json_extract(response_json, '$.state'), ? FROM yingyuan_game_rounds WHERE user_id = ? AND request_id = ? ON CONFLICT(user_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at"
     ).bind(user.id, createdAt, user.id, requestId));
-    statements.push(env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId));
+    statements.push(env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, lockToken));
     await env.DB.batch(statements);
   } catch (error) {
     const message = String(error?.message || error);
-    await env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, requestId).run().catch(() => {});
+    await env.DB.prepare("DELETE FROM yingyuan_spin_locks WHERE user_id = ? AND request_id = ?").bind(user.id, lockToken).run().catch(() => {});
     if (message.includes("INSUFFICIENT_FLY_COINS")) return json({ error: "飛飛幣不足，請降低下注金額。" }, 409);
     return json({ error: "本局尚未完成入帳，請稍後重試；系統不會重複扣款。" }, 503);
   }
@@ -143,6 +149,9 @@ async function releaseLock(env, userId, requestId) {
 function sameOrigin(request) {
   const origin = request.headers.get("Origin");
   return Boolean(origin && origin === new URL(request.url).origin && request.headers.get("Sec-Fetch-Site") !== "cross-site");
+}
+function decodeCookieToken(value) {
+  try { return decodeURIComponent(value); } catch { return ""; }
 }
 function cookieValue(request, name) {
   for (const part of (request.headers.get("Cookie") || "").split(";")) {

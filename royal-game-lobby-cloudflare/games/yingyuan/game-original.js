@@ -659,30 +659,56 @@ function forceFreeGame() {
 }
 
 async function playRound() {
-  const wasFree = state.freeSpins > 0;
-  state.inFreeRound = wasFree;
-  const bet = BETS[state.betIndex];
-  if (!state.walletReady) {
-    els.message.textContent = "請先登入，才能使用飛飛幣遊玩。";
-    return;
-  }
-  if (!wasFree && state.balance < bet) {
-    els.message.textContent = "餘額不足，請降低下注。";
-    return;
-  }
   const pendingKey = "royal-yingyuan-pending-spin";
   let pending = null;
-  try { pending = JSON.parse(sessionStorage.getItem(pendingKey) || "null"); } catch {}
-  if (!pending || pending.bet !== bet) pending = { requestId: crypto.randomUUID(), bet };
-  sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+  let pendingRaw = null;
+  try {
+    pendingRaw = sessionStorage.getItem(pendingKey);
+    if (pendingRaw !== null) pending = JSON.parse(pendingRaw);
+  } catch {
+    els.message.textContent = "未完成的旋轉資料無法讀取，為避免重複扣款，請勿重新旋轉並聯絡管理員。";
+    return false;
+  }
+  if (pendingRaw !== null && (!pending || typeof pending !== "object" || Array.isArray(pending))) {
+    els.message.textContent = "未完成的旋轉資料格式異常，為避免重複扣款，請勿重新旋轉並聯絡管理員。";
+    return false;
+  }
+  const wasFree = pending?.mode === "free" ? true : pending?.mode === "base" ? false : state.freeSpins > 0;
+  state.inFreeRound = wasFree;
+  if (!state.walletReady) {
+    els.message.textContent = "請先登入，才能使用飛飛幣遊玩。";
+    return false;
+  }
+  if (pending) {
+    const pendingBetIndex = BETS.indexOf(Number(pending.bet));
+    if (typeof pending.requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(pending.requestId) || pendingBetIndex < 0) {
+      els.message.textContent = "偵測到未完成的旋轉資料異常，為避免重複扣款，請重新載入遊戲並聯絡管理員。";
+      return false;
+    }
+    state.betIndex = pendingBetIndex;
+    updateUI();
+  } else {
+    const selectedBet = BETS[state.betIndex];
+    if (!wasFree && state.balance < selectedBet) {
+      els.message.textContent = "餘額不足，請降低下注。";
+      return false;
+    }
+    pending = { requestId: crypto.randomUUID(), bet: selectedBet, mode: wasFree ? "free" : "base" };
+    try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); }
+    catch {
+      els.message.textContent = "無法安全保存本局識別資料，請重新載入遊戲後再試。";
+      return false;
+    }
+  }
+  const bet = BETS[state.betIndex];
   let response, result;
   try {
     response = await fetch("/api/auth/game/yingyuan/spin", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(pending) });
     result = await response.json();
     if (!response.ok) throw new Error(result.error || "旋轉失敗，請稍後再試。");
   } catch (error) {
-    els.message.textContent = error.message || "連線中斷，請重試同一局。";
-    return;
+    els.message.textContent = `${error.message || "連線中斷，請重試同一局。"}（已保留本局資料；請勿更改下注或另開新局）`;
+    return false;
   }
   sessionStorage.removeItem(pendingKey);
   if (!wasFree) state.win = 0;
@@ -769,6 +795,7 @@ async function playRound() {
   }
   state.inFreeRound = false;
   updateUI();
+  return true;
 }
 
 async function runGameSequence(startDelay = 0) {
@@ -779,7 +806,8 @@ async function runGameSequence(startDelay = 0) {
     if (startDelay) await sleep(startDelay);
     do {
       await waitWhilePaused();
-      await playRound();
+      const completed = await playRound();
+      if (!completed) break;
       if (state.freeSpins > 0) { await sleep(550); await waitWhilePaused(); }
     } while (state.freeSpins > 0);
   } finally {
